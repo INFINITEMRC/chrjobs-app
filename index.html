@@ -1429,11 +1429,11 @@ body {
           const keys = await caches.keys();
           await Promise.all(
             keys
-              .filter((key) => key !== 'chrjobs-static-v8')
+              .filter((key) => key !== 'chrjobs-static-v9')
               .map((key) => caches.delete(key))
           );
         }
-        const reg = await navigator.serviceWorker.register('sw.js?v=8');
+        const reg = await navigator.serviceWorker.register('sw.js?v=9');
         await reg.update();
         console.log('Service worker registered');
       } catch (e) {
@@ -1587,11 +1587,11 @@ body {
         </div>
 
         <div class="auth-method-switch" role="tablist" aria-label="Login method">
-          <button type="button" class="auth-method-btn active" id="authMethodPhoneBtn" onclick="setAuthMethod('phone')"></button>
-          <button type="button" class="auth-method-btn" id="authMethodEmailBtn" onclick="setAuthMethod('email')"></button>
+          <button type="button" class="auth-method-btn active" id="authMethodPhoneBtn" onclick="setAuthMethod('phone')">الهاتف</button>
+          <button type="button" class="auth-method-btn" id="authMethodEmailBtn" onclick="setAuthMethod('email')">الإيميل</button>
         </div>
         <div id="phoneAuthFields">
-          <input type="tel" id="authPhone" dir="ltr" placeholder="06XXXXXXXX" autocomplete="tel" />
+          <input type="tel" id="authPhone" dir="ltr" placeholder="رقم الهاتف" autocomplete="tel" />
         </div>
         <div id="emailAuthFields" style="display:none">
           <input type="email" id="email" dir="ltr" placeholder="البريد الإلكتروني" autocomplete="username" />
@@ -1599,7 +1599,7 @@ body {
         <input type="password" id="password" dir="ltr" placeholder="كلمة السر" autocomplete="current-password" />
         <div class="forgot-password" onclick="resetPassword()" id="forgotPassText" style="display:none">نسيت كلمة المرور؟</div>
         <button class="btn btn-main" onclick="handleAuth()" id="btnSubmit" style="margin-top:20px;">دخول</button>
-        <p onclick="toggleAuth()" id="toggleTxt" style="cursor:pointer; font-size:14px; margin-top:25px; color:var(--accent); font-weight:600;"></p>
+        <p onclick="toggleAuth()" id="toggleTxt" style="cursor:pointer; font-size:14px; margin-top:25px; color:var(--accent); font-weight:600; text-align:center; text-decoration:underline;">ليس لديك حساب؟ سجل الآن</p>
         <div class="legal-links">
           <a href="privacy.html" id="privacyLink">سياسة الخصوصية</a>
           <span>·</span>
@@ -2009,28 +2009,36 @@ document.getElementById('confirmOkBtn').addEventListener('click', async () => {
     return normalizedPhone + '@' + PHONE_AUTH_DOMAIN;
   }
 
-  function updateAuthModeUI() {
+  function updateAuthModeUI(dict) {
+    const d = dict || (typeof i18n !== 'undefined' && i18n[getLang()]) || null;
     const phoneFields = document.getElementById('phoneAuthFields');
     const emailFields = document.getElementById('emailAuthFields');
     const forgot = document.getElementById('forgotPassText');
     const phoneBtn = document.getElementById('authMethodPhoneBtn');
     const emailBtn = document.getElementById('authMethodEmailBtn');
+    const toggle = document.getElementById('toggleTxt');
     if (phoneFields) phoneFields.style.display = useEmailLogin ? 'none' : 'block';
     if (emailFields) emailFields.style.display = useEmailLogin ? 'block' : 'none';
     if (forgot) forgot.style.display = useEmailLogin && isLogin ? 'block' : 'none';
     if (phoneBtn) {
       phoneBtn.classList.toggle('active', !useEmailLogin);
-      phoneBtn.innerText = t('authMethodPhone');
+      phoneBtn.textContent = (d && d.authMethodPhone) || t('authMethodPhone') || 'الهاتف';
     }
     if (emailBtn) {
       emailBtn.classList.toggle('active', useEmailLogin);
-      emailBtn.innerText = t('authMethodEmail');
+      emailBtn.textContent = (d && d.authMethodEmail) || t('authMethodEmail') || 'الإيميل';
+    }
+    if (toggle) {
+      toggle.style.display = 'block';
+      toggle.textContent = isLogin
+        ? ((d && d.toggleS) || t('toggleS') || 'ليس لديك حساب؟ سجل الآن')
+        : ((d && d.toggleL) || t('toggleL') || 'لديك حساب؟ سجل دخول');
     }
   }
 
   function setAuthMethod(method) {
     useEmailLogin = method === 'email';
-    updateAuthModeUI();
+    updateAuthModeUI(typeof i18n !== 'undefined' ? i18n[getLang()] : null);
   }
 
   let currentUser = null;
@@ -2151,7 +2159,7 @@ page: 'صفحة',
       write:'اكتب رسالة...',
       nameP:'الاسم الكامل',
       emailP:'البريد الإلكتروني',
-      phoneP:'رقم الهاتف (06XXXXXXXX)',
+      phoneP:'رقم الهاتف',
       city:'المدينة',
       job:'المهنة',
       phone:'الهاتف',
@@ -2330,7 +2338,7 @@ page: 'Page',
       write:'Message...',
       nameP:'Nom complet',
       emailP:'Email',
-      phoneP:'Numéro de téléphone (06XXXXXXXX)',
+      phoneP:'Numéro de téléphone',
       city:'Ville',
       job:'Métier',
       phone:'Téléphone',
@@ -2501,7 +2509,7 @@ page: 'Page',
       write:'Type...',
       nameP:'Full name',
       emailP:'Email',
-      phoneP:'Phone number (06XXXXXXXX)',
+      phoneP:'Phone number',
       city:'City',
       job:'Job',
       phone:'Phone',
@@ -3417,7 +3425,7 @@ function applyLanguage(lang) {
   const password = document.getElementById('password');
   if (password) password.placeholder = d.passP;
 
-  updateAuthModeUI();
+  updateAuthModeUI(d);
 
   const regName = document.getElementById('regName');
   if (regName) regName.placeholder = d.nameP;
@@ -3474,8 +3482,7 @@ function applyLanguage(lang) {
   function toggleAuth() {
     isLogin = !isLogin;
     document.getElementById('signupOnly').style.display = isLogin ? 'none' : 'block';
-    applyLanguage(document.getElementById('langAuth').value);
-    updateAuthModeUI();
+    applyLanguage(document.getElementById('langAuth').value || getLang() || 'ar');
   }
 
   async function resetPassword() {
