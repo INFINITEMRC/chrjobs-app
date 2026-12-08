@@ -2587,7 +2587,7 @@ deleteConfirmTitle:'Delete announcement',
 deleteConfirmText:'Do you want to delete this announcement?',
 rateConfirmTitle:'Confirm rating',
 ratingSubmitted:'Rating submitted',
-other: 'other',
+other: 'Other',
 phonePlaceholder: 'Phone number',
 customJobPlaceholder: 'Type the job',
 filtersListTitle: 'Saved filters',
@@ -2644,8 +2644,11 @@ function hideLoader() {
     return (i18n[getLang()] && i18n[getLang()][key]) || key;
   }
 
-  function getJobLabel(key) {
-    return (jobNames[getLang()] && jobNames[getLang()][key]) || key || '';
+  function getJobLabel(key, lang = getLang()) {
+    if (!key) return '';
+    if (jobNames[lang] && jobNames[lang][key]) return jobNames[lang][key];
+    if (key === 'other') return (i18n[lang] && i18n[lang].other) || t('other');
+    return key;
   }
 
   function escapeHtml(str = '') {
@@ -3111,21 +3114,53 @@ async function uploadImageToCloudinary(file) {
   }
  };
 
- function normalizeCityKey(city) {
-  if (!city) return '';
-  if (cityNames.ar[city] || cityNames.fr[city] || cityNames.en[city]) return city;
-  const frHit = Object.entries(cityNames.fr).find(([, label]) => label === city);
-  if (frHit) return frHit[0];
-  const enHit = Object.entries(cityNames.en).find(([, label]) => label === city);
-  if (enHit) return enHit[0];
-  return city;
+ function unifyCityText(value) {
+  return String(value || '')
+    .normalize('NFC')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\u0640/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
  }
 
- function getCityLabel(city) {
+ let cityLookupIndex = null;
+ function getCityLookupIndex() {
+  if (cityLookupIndex) return cityLookupIndex;
+  cityLookupIndex = new Map();
+  moroccanCities.forEach((key) => {
+    const variants = [
+      key,
+      unifyCityText(key),
+      cityNames.fr[key],
+      cityNames.en[key],
+      String(cityNames.fr[key] || '').toLowerCase(),
+      String(cityNames.en[key] || '').toLowerCase()
+    ];
+    variants.forEach((v) => {
+      if (!v) return;
+      cityLookupIndex.set(String(v), key);
+      cityLookupIndex.set(unifyCityText(v), key);
+    });
+  });
+  return cityLookupIndex;
+ }
+
+ function normalizeCityKey(city) {
+  if (!city) return '';
+  const raw = String(city).trim();
+  if (cityNames.ar[raw] || cityNames.fr[raw] || cityNames.en[raw]) return raw;
+  const idx = getCityLookupIndex();
+  return idx.get(raw) || idx.get(unifyCityText(raw)) || idx.get(raw.toLowerCase()) || raw;
+ }
+
+ function getCityLabel(city, lang = getLang()) {
   const key = normalizeCityKey(city);
   if (!key) return '';
-  const lang = getLang();
-  return (cityNames[lang] && cityNames[lang][key]) || key;
+  const table = cityNames[lang] || cityNames.ar;
+  return table[key] || key;
  }
 
  function getCurrentCityOptions(lang) {
@@ -3824,7 +3859,8 @@ function renderWorkersPagination(target, totalPages) {
 }
 async function loadWorkers(target) {
   try {
-    const d = i18n[getLang()];
+    const lang = getLang();
+    const d = i18n[lang] || i18n.ar;
     const mapRef = target === 'owner' ? ownerMap : workerMap;
     const markersRef = target === 'owner' ? ownerMarkers : workerMarkers;
     const listId = target === 'owner' ? 'ownerWorkersList' : 'workerWorkersList';
@@ -3957,7 +3993,7 @@ allWorkers.forEach(w => {
       <div style="text-align:center; min-width:180px;">
         <div style="font-weight:800; margin-bottom:6px;">${escapeHtml(w.name || '')}</div>
         <div style="font-size:13px; color:#777; margin-bottom:4px;">
-          ${escapeHtml(getJobLabel(w.profession))}
+          ${escapeHtml(getJobLabel(w.profession, lang))}
         </div>
         <div style="font-size:12px; color:${w.online ? '#2ecc71' : '#95a5a6'}; font-weight:700;">
           ${w.online ? d.availText : d.offlineText}
@@ -4039,12 +4075,12 @@ allWorkers.forEach(w => {
 
             <div class="detail-item">
               <i class="fas fa-briefcase"></i>
-              <span>${escapeHtml(getJobLabel(w.profession))}</span>
+              <span>${escapeHtml(getJobLabel(w.profession, lang))}</span>
             </div>
 
             <div class="detail-item">
               <i class="fas fa-map-marker-alt"></i>
-              <span>${escapeHtml(getCityLabel(w.city || ''))}${distText ? ' · ' + distText : ''}</span>
+              <span dir="ltr">${escapeHtml(getCityLabel(w.city || '', lang))}${distText ? ' · ' + distText : ''}</span>
             </div>
 
             <div class="worker-status">
