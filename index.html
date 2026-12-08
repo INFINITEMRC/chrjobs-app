@@ -1437,7 +1437,7 @@ body {
   <div class="modal-content">
     <h3 id="filtersListTitle" style="margin-bottom:15px;">الفلاتر المحفوظة</h3>
     <div id="filtersListBox" style="display:flex; flex-direction:column; gap:10px; max-height:300px; overflow:auto;"></div>
-    <button class="btn btn-outline" onclick="closeModal('filtersListModal')">إغلاق</button>
+    <button class="btn btn-outline" id="filtersListCloseBtn" onclick="closeModal('filtersListModal')">إغلاق</button>
   </div>
 </div>
 
@@ -1586,9 +1586,9 @@ body {
         <button class="btn btn-main" onclick="handleAuth()" id="btnSubmit" style="margin-top:20px;">دخول</button>
         <p onclick="toggleAuth()" id="toggleTxt" style="cursor:pointer; font-size:14px; margin-top:25px; color:var(--accent); font-weight:600;"></p>
         <div class="legal-links">
-          <a href="privacy.html">سياسة الخصوصية</a>
+          <a href="privacy.html" id="privacyLink">سياسة الخصوصية</a>
           <span>·</span>
-          <a href="support.html">الدعم</a>
+          <a href="support.html" id="supportLink">الدعم</a>
         </div>
       </div>
     </div>
@@ -1805,8 +1805,8 @@ body {
         <div class="chat-subtitle" id="chatSubtitle"></div>
       </div>
       <div class="chat-actions">
-        <button onclick="shareLocation()" title="إرسال الموقع"><i class="fas fa-map-marker-alt"></i></button>
-        <button onclick="openBlockModal()" title="حظر"><i class="fas fa-ban"></i></button>
+        <button onclick="shareLocation()" id="shareLocBtn" title="إرسال الموقع"><i class="fas fa-map-marker-alt"></i></button>
+        <button onclick="openBlockModal()" id="blockUserBtn" title="حظر"><i class="fas fa-ban"></i></button>
         <button onclick="closeChat()" style="font-size:22px;">✕</button>
       </div>
     </div>
@@ -1845,7 +1845,7 @@ async function showWorkerProfile(uid) {
 
     if (!doc.exists) {
       hideLoader();
-      showToast('Profil introuvable');
+      showToast(t('profileNotFound'));
       return;
     }
 
@@ -1901,7 +1901,7 @@ async function showWorkerProfile(uid) {
 }
 
           <button class="btn btn-outline" style="margin-top:12px; display:block; width:100%;" onclick="closeWorkerProfile()">
-            رجوع
+            ${t('back')}
           </button>
         </div>
       </div>
@@ -1909,7 +1909,7 @@ async function showWorkerProfile(uid) {
   } catch (err) {
     console.error('showWorkerProfile error:', err);
     hideLoader();
-    showToast(err.message || 'Erreur');
+    showToast(err.message || t('genericError'));
   }
 }
 
@@ -1942,7 +1942,8 @@ function closeWorkerProfile() {
 }
     let confirmAction = null;
 
-function openConfirmModal(message, onConfirm, title = 'تأكيد') {
+function openConfirmModal(message, onConfirm, title = null) {
+  title = title || t('confirmBtn');
   document.getElementById('confirmTitle').innerText = title;
   document.getElementById('confirmText').innerText = message;
   confirmAction = onConfirm;
@@ -2062,7 +2063,7 @@ let workersPage = {
     security: '🛡️',
     delivery: '🛵',
     receptionist: '🛎️',
-    serveur_fete: '🎉 نادل حفلات'
+    serveur_fete: '🎉'
   };
 
   const jobNames = {
@@ -2247,15 +2248,39 @@ phonePlaceholder: 'رقم الهاتف',
 customJobPlaceholder: 'كتب المهنة',
 filtersListTitle: 'الفلاتر المحفوظة',
 editBtn: 'تعديل',
-// ar
 deleteBtn: 'حذف',
-
-// fr
-
-
-// en
-
-closeBtn: 'إغلاق'
+closeBtn: 'إغلاق',
+back: 'رجوع',
+privacy: 'سياسة الخصوصية',
+support: 'الدعم',
+profileNotFound: 'الملف غير موجود',
+loginRequired: 'يجب تسجيل الدخول',
+locPermission: 'يرجى السماح بالوصول إلى الموقع',
+locUnavailable: 'الموقع غير متوفر حالياً',
+locTimeout: 'انتهى وقت تحديد الموقع',
+locGpsSlow: 'تحديد الموقع بطيء، حاول مرة أخرى',
+locUnsupported: 'هذا الجهاز لا يدعم GPS',
+locError: 'حدث مشكل في تحديد الموقع',
+invalidWaPhone: 'رقم الهاتف غير صالح',
+selectStars: 'اختر عدد النجوم',
+selectWorker: 'اختر العامل',
+sameRating: 'لقد أعطيت نفس التقييم من قبل',
+ratingSuccess: 'تم التقييم بنجاح',
+photoSaveError: 'وقع مشكل أثناء حفظ الصورة',
+announcementMissing: 'الإعلان غير موجود',
+announcementNoPermission: 'ليس لديك صلاحية حذف هذا الإعلان',
+announcementDeleteError: 'وقع مشكل أثناء حذف الإعلان',
+userNotFound: 'المستخدم غير موجود',
+shareError: 'وقع مشكل أثناء المشاركة',
+emailAlreadyInUse: 'البريد الإلكتروني مستخدم بالفعل',
+invalidEmail: 'البريد الإلكتروني غير صالح',
+weakPassword: 'كلمة السر ضعيفة - يجب أن تكون 6 أحرف على الأقل',
+wrongPhoneOrPassword: 'رقم الهاتف أو كلمة السر غير صحيحة',
+wrongEmailOrPassword: 'البريد أو كلمة السر غير صحيحة',
+gpsError: 'خطأ في GPS',
+genericError: 'حدث مشكل',
+messageBtn: 'رسالة',
+shareLocationTitle: 'إرسال الموقع'
 
     },
     fr: {
@@ -2396,7 +2421,38 @@ customJobPlaceholder: 'Écris le métier',
 filtersListTitle: 'Filtres enregistrés',
 closeBtn: 'Fermer',
 editBtnText: 'modifier',
-quickRateConfirm:'Confirmer {rating} étoiles ?'
+quickRateConfirm:'Confirmer {rating} étoiles ?',
+back: 'Retour',
+privacy: 'Politique de confidentialité',
+support: 'Support',
+profileNotFound: 'Profil introuvable',
+loginRequired: 'Vous devez vous connecter',
+locPermission: 'Veuillez autoriser la localisation',
+locUnavailable: 'Localisation indisponible',
+locTimeout: 'Délai de localisation dépassé',
+locGpsSlow: 'GPS lent, réessayez',
+locUnsupported: 'Cet appareil ne prend pas en charge le GPS',
+locError: 'Erreur de localisation',
+invalidWaPhone: 'Numéro de téléphone invalide',
+selectStars: 'Choisissez le nombre d’étoiles',
+selectWorker: 'Choisissez le travailleur',
+sameRating: 'Vous avez déjà donné cette note',
+ratingSuccess: 'Évaluation enregistrée',
+photoSaveError: 'Erreur lors de l’enregistrement de la photo',
+announcementMissing: 'Annonce introuvable',
+announcementNoPermission: 'Vous ne pouvez pas supprimer cette annonce',
+announcementDeleteError: 'Erreur lors de la suppression de l’annonce',
+userNotFound: 'Utilisateur introuvable',
+shareError: 'Erreur lors du partage',
+emailAlreadyInUse: 'Cet email est déjà utilisé',
+invalidEmail: 'Email invalide',
+weakPassword: 'Mot de passe trop faible (6 caractères min.)',
+wrongPhoneOrPassword: 'Numéro ou mot de passe incorrect',
+wrongEmailOrPassword: 'Email ou mot de passe incorrect',
+gpsError: 'Erreur GPS',
+genericError: 'Une erreur est survenue',
+messageBtn: 'Message',
+shareLocationTitle: 'Envoyer la position'
     },
     en: {
       prevPage: 'Previous',
@@ -2536,7 +2592,38 @@ customJobPlaceholder: 'Type the job',
 filtersListTitle: 'Saved filters',
 closeBtn: 'Close',
 editBtnText: 'Edit',
-quickRateConfirm:'Confirm {rating} stars?'
+quickRateConfirm:'Confirm {rating} stars?',
+back: 'Back',
+privacy: 'Privacy Policy',
+support: 'Support',
+profileNotFound: 'Profile not found',
+loginRequired: 'Please sign in first',
+locPermission: 'Please allow location access',
+locUnavailable: 'Location unavailable',
+locTimeout: 'Location request timed out',
+locGpsSlow: 'GPS is slow, try again',
+locUnsupported: 'This device does not support GPS',
+locError: 'Location error',
+invalidWaPhone: 'Invalid phone number',
+selectStars: 'Select a star rating',
+selectWorker: 'Select a worker',
+sameRating: 'You already gave the same rating',
+ratingSuccess: 'Rating saved',
+photoSaveError: 'Could not save the photo',
+announcementMissing: 'Announcement not found',
+announcementNoPermission: 'You cannot delete this announcement',
+announcementDeleteError: 'Could not delete the announcement',
+userNotFound: 'User not found',
+shareError: 'Could not share',
+emailAlreadyInUse: 'Email already in use',
+invalidEmail: 'Invalid email',
+weakPassword: 'Weak password - at least 6 characters',
+wrongPhoneOrPassword: 'Wrong phone number or password',
+wrongEmailOrPassword: 'Wrong email or password',
+gpsError: 'GPS error',
+genericError: 'Something went wrong',
+messageBtn: 'Message',
+shareLocationTitle: 'Send location'
     }
   };
 
@@ -2544,7 +2631,7 @@ quickRateConfirm:'Confirm {rating} stars?'
     return document.documentElement.lang || 'ar';
   }
   function showLoader(text = null) {
-  document.getElementById('loaderText').innerText = text || 'جاري التحميل...';
+  document.getElementById('loaderText').innerText = text || t('loading');
   document.getElementById('globalLoader').classList.remove('hidden');
 }
 
@@ -2800,7 +2887,7 @@ async function migrateInboxFromChats() {
 }
 async function openChat(tUid, tName) {
   if (!auth.currentUser) {
-    showToast('خاصك تسجل الدخول');
+    showToast(t('loginRequired'));
     return;
   }
 
@@ -2881,15 +2968,15 @@ async function updateLoc() {
     console.error('updateLoc error:', err);
 
     if (err.code === 1) {
-      showToast('خاصك تعطي permission ديال localisation');
+      showToast(t('locPermission'));
     } else if (err.code === 2) {
-      showToast('الموقع غير متوفر دابا');
+      showToast(t('locUnavailable'));
     } else if (err.code === 3) {
-      showToast('GPS بطيء، عاود حاول');
+      showToast(t('locGpsSlow'));
     } else if (err.message === 'GPS_NOT_SUPPORTED') {
-      showToast('هاد الجهاز ما كيدعمش GPS');
+      showToast(t('locUnsupported'));
     } else {
-      showToast('وقع مشكل فالموقع');
+      showToast(t('locError'));
     }
   }
 }
@@ -3201,6 +3288,17 @@ function applyLanguage(lang) {
   const filtersClose = document.getElementById('filtersListCloseBtn');
   if (filtersClose) filtersClose.innerText = d.closeBtn;
 
+  const privacyLink = document.getElementById('privacyLink');
+  if (privacyLink) privacyLink.innerText = d.privacy || t('privacy');
+
+  const supportLink = document.getElementById('supportLink');
+  if (supportLink) supportLink.innerText = d.support || t('support');
+
+  const shareLocBtn = document.getElementById('shareLocBtn');
+  if (shareLocBtn) shareLocBtn.title = d.shareLocationTitle || d.loc;
+  const blockUserBtn = document.getElementById('blockUserBtn');
+  if (blockUserBtn) blockUserBtn.title = d.blockTitle || d.blockConfirm;
+
   const elements = {
     btnSubmit: isLogin ? d.btnLogin : d.btnSignup,
     toggleTxt: isLogin ? d.toggleS : d.toggleL,
@@ -3428,19 +3526,13 @@ async function initAuthPersistence() {
     let errorMessage = e.message;
 
     if (e.code === 'auth/email-already-in-use') {
-      errorMessage = useEmailLogin ? 'البريد الإلكتروني مستخدم بالفعل' : t('phoneAlreadyInUse');
+      errorMessage = useEmailLogin ? t('emailAlreadyInUse') : t('phoneAlreadyInUse');
     } else if (e.code === 'auth/invalid-email') {
-      errorMessage = useEmailLogin ? 'البريد الإلكتروني غير صالح' : t('invalidPhone');
+      errorMessage = useEmailLogin ? t('invalidEmail') : t('invalidPhone');
     } else if (e.code === 'auth/weak-password') {
-      errorMessage = 'كلمة السر ضعيفة - يجب أن تكون 6 أحرف على الأقل';
+      errorMessage = t('weakPassword');
     } else if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
-      errorMessage = useEmailLogin
-        ? e.message
-        : (getLang() === 'fr'
-          ? 'Numéro ou mot de passe incorrect'
-          : getLang() === 'en'
-            ? 'Wrong phone number or password'
-            : 'رقم الهاتف أو كلمة السر غير صحيحة');
+      errorMessage = useEmailLogin ? t('wrongEmailOrPassword') : t('wrongPhoneOrPassword');
     }
 
     showToast(errorMessage);
@@ -3485,7 +3577,7 @@ auth.onAuthStateChanged(async user => {
     const doc = await db.collection('users').doc(user.uid).get();
     if (!doc.exists) {
       await auth.signOut();
-      showToast('User profile not found');
+      showToast(t('userNotFound'));
       return;
     }
 
@@ -3621,10 +3713,10 @@ function switchOwnerTab(tab) {
   } catch (err) {
     console.error('Geolocation error:', err);
 
-    if (err.code === 1) showToast('خاصك تعطي permission ديال localisation');
-    else if (err.code === 2) showToast('الموقع غير متوفر');
-    else if (err.code === 3) showToast('انتهى وقت تحديد الموقع');
-    else showToast('وقع مشكل فالموقع');
+    if (err.code === 1) showToast(t('locPermission'));
+    else if (err.code === 2) showToast(t('locUnavailable'));
+    else if (err.code === 3) showToast(t('locTimeout'));
+    else showToast(t('locError'));
 
     loadWorkers('owner');
   }
@@ -3988,7 +4080,7 @@ allWorkers.forEach(w => {
 
   } catch (err) {
     console.error('loadWorkers error:', err);
-    showToast(err.message || 'هناك مشكل');
+    showToast(err.message || t('genericError'));
   }
 }
 function getAverageRating(ratings) {
@@ -4027,7 +4119,7 @@ function openWhatsApp(phone) {
   const phoneWa = formatWaPhone(phone);
 
   if (!phoneWa) {
-    showToast('رقم غير صالح');
+    showToast(t('invalidWaPhone'));
     return;
   }
 
@@ -4069,17 +4161,17 @@ function openWhatsApp(phone) {
 }
  async function submitRating() {
   if (!currentRating) {
-    showToast('اختار عدد النجوم');
+    showToast(t('selectStars'));
     return;
   }
 
   if (!selectedWorkerId) {
-    showToast('اختار العامل');
+    showToast(t('selectWorker'));
     return;
   }
 
   if (!auth.currentUser) {
-    showToast('خاصك تسجل الدخول');
+    showToast(t('loginRequired'));
     return;
   }
 
@@ -4094,7 +4186,7 @@ function openWhatsApp(phone) {
 
     // 🔒 منع نفس التقييم
     if (ratingsByUsers[userId] === currentRating) {
-      showToast('راك عطيت نفس التقييم');
+      showToast(t('sameRating'));
       return;
     }
 
@@ -4136,7 +4228,7 @@ function openWhatsApp(phone) {
 
     // ✅ UI
     closeModal('rateModal');
-    showToast('تم التقييم بنجاح', 2200, 'success');
+    showToast(t('ratingSuccess'), 2200, 'success');
 
     // 🔄 إعادة تحميل مباشرة باش يبان التغيير
     if (currentUser?.role === 'owner') {
@@ -4231,7 +4323,7 @@ document.getElementById('editModal').style.display = 'flex';
     else loadWorkers('worker');
   } catch (err) {
     console.error(err);
-    showToast('وقع مشكل فحفظ الصورة');
+    showToast(t('photoSaveError'));
   }
 }
 
@@ -4282,25 +4374,25 @@ document.getElementById('editModal').style.display = 'flex';
     const doc = await ref.get();
 
     if (!doc.exists) {
-      showToast('الإعلان غير موجود');
+    showToast(t('announcementMissing'));
       return;
     }
 
     const data = doc.data();
     if (data.ownerId !== currentUser.uid) {
-      showToast('ما عندكش الحق تمسح هاد الإعلان');
+      showToast(t('announcementNoPermission'));
       return;
     }
 
-    openConfirmModal(t('deleteConfirmText') || 'واش بغيتي تمسح هاد الإعلان؟', async () => {
+    openConfirmModal(t('deleteConfirmText'), async () => {
       await ref.delete();
       showToast(t('deletedAnnouncement'), 2000, 'success');
       loadAnnouncements();
-    }, t('deleteConfirmTitle') || 'حذف الإعلان');
+    }, t('deleteConfirmTitle'));
 
   } catch (err) {
     console.error(err);
-    showToast('وقع مشكل فحذف الإعلان', 3000, 'error');
+    showToast(t('announcementDeleteError'), 3000, 'error');
   }
 }
  function renderAnnouncementCard(a, id, boxId, ownerMode) {
@@ -4324,7 +4416,7 @@ document.getElementById('editModal').style.display = 'flex';
       <div class="announcement-actions">
         ${!ownerMode ? `
           <button class="btn btn-main" onclick="openChat('${a.ownerId}', '${escapeJsString(a.ownerName || '')}')">
-            <i class="fas fa-comment"></i> Message
+            <i class="fas fa-comment"></i> ${t('messageBtn')}
           </button>
         ` : ''}
 
@@ -4444,7 +4536,7 @@ function notifyInApp(title, body, type = 'info') {
     const otherDoc = await db.collection('users').doc(otherId).get();
 
     if (!myDoc.exists || !otherDoc.exists) {
-      showToast('المستخدم غير موجود');
+      showToast(t('userNotFound'));
       return;
     }
 
@@ -4509,7 +4601,7 @@ function notifyInApp(title, body, type = 'info') {
   function shareLocation() {
     navigator.geolocation.getCurrentPosition(pos => {
       openMapsChooser(pos.coords.latitude, pos.coords.longitude, 'share');
-    }, () => showToast('GPS error'));
+    }, () => showToast(t('gpsError'));
   }
 
 function closeChat() {
@@ -4677,7 +4769,7 @@ Phone: ${currentUser.phone || ''}`
       showToast(t('profileShared'), 2200, 'success');
     } catch (copyErr) {
       console.error('clipboard error:', copyErr);
-      showToast('وقع مشكل فالمشاركة');
+      showToast(t('shareError'));
     }
   }
 }
