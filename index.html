@@ -1889,7 +1889,7 @@ async function showWorkerProfile(uid) {
           <h2 style="margin-bottom:10px;">${escapeHtml(u.name || '')}</h2>
 
           <p style="margin:8px 0;"><b>${t('job')}:</b> ${escapeHtml(getJobLabel(u.profession))}</p>
-          <p style="margin:8px 0;"><b>${t('city')}:</b> ${escapeHtml(u.city || '')}</p>
+          <p style="margin:8px 0;"><b>${t('city')}:</b> ${escapeHtml(getCityLabel(u.city || ''))}</p>
           <p style="margin:8px 0;"><b>${t('phone')}:</b> ${escapeHtml(u.phone || '')}</p>
 
           ${
@@ -2136,6 +2136,9 @@ page: 'صفحة',
       nameP:'الاسم الكامل',
       emailP:'البريد الإلكتروني',
       phoneP:'رقم الهاتف (06XXXXXXXX)',
+      city:'المدينة',
+      job:'المهنة',
+      phone:'الهاتف',
       authMethodPhone:'الهاتف',
       authMethodEmail:'الإيميل',
       emailLoginToggle:'دخول بالإيميل',
@@ -2287,6 +2290,9 @@ page: 'Page',
       nameP:'Nom complet',
       emailP:'Email',
       phoneP:'Numéro de téléphone (06XXXXXXXX)',
+      city:'Ville',
+      job:'Métier',
+      phone:'Téléphone',
       authMethodPhone:'Téléphone',
       authMethodEmail:'Email',
       emailLoginToggle:'Connexion par email',
@@ -2424,6 +2430,9 @@ page: 'Page',
       nameP:'Full name',
       emailP:'Email',
       phoneP:'Phone number (06XXXXXXXX)',
+      city:'City',
+      job:'Job',
+      phone:'Phone',
       authMethodPhone:'Phone',
       authMethodEmail:'Email',
       emailLoginToggle:'Sign in with email',
@@ -2904,118 +2913,137 @@ async function uploadImageToCloudinary(file) {
   return data.secure_url || '';
 }
  
- function getCurrentCityOptions(lang) {
-  const mapCities = {
-    fr: {
-      'الدار البيضاء': 'Casablanca',
-      'الرباط': 'Rabat',
-      'مراكش': 'Marrakech',
-      'فاس': 'Fès',
-      'طنجة': 'Tanger',
-      'أكادير': 'Agadir',
-      'مكناس': 'Meknès',
-      'وجدة': 'Oujda',
-      'القنيطرة': 'Kénitra',
-      'تطوان': 'Tétouan',
-      'آسفي': 'Safi',
-      'المحمدية': 'Mohammédia',
-      'خريبكة': 'Khouribga',
-      'الجديدة': 'El Jadida',
-      'بني ملال': 'Béni Mellal',
-      'الناظور': 'Nador',
-      'تازة': 'Taza',
-      'سطات': 'Settat',
-      'برشيد': 'Berrechid',
-      'الخميسات': 'Khémisset',
-      'كلميم': 'Guelmim',
-      'العيون': 'Laâyoune',
-      'الداخلة': 'Dakhla',
-      'القصر الكبير': 'Ksar El Kébir',
-      'العرائش': 'Larache',
-      'كرسيف': 'Guercif',
-      'ورزازات': 'Ouarzazate',
-      'تارودانت': 'Taroudant',
-      'إنزكان': 'Inezgane',
-      'أيت ملول': 'Aït Melloul',
-      'سيدي قاسم': 'Sidi Kacem',
-      'سيدي سليمان': 'Sidi Slimane',
-      'تيزنيت': 'Tiznit',
-      'أزرو': 'Azrou',
-      'ميدلت': 'Midelt',
-      'اليوسفية': 'Youssoufia',
-      'طانطان': 'Tan-Tan',
-      'سيدي بنور': 'Sidi Bennour',
-      'الصخيرات': 'Skhirat',
-      'تمارة': 'Témara',
-      'الفنيدق': 'Fnideq',
-      'مرتيل': 'Martil',
-      'الرشيدية': 'Errachidia',
-      'تنغير': 'Tinghir',
-      'شفشاون': 'Chefchaouen',
-      'الحسيمة': 'Al Hoceïma',
-      'أصيلة': 'Asilah',
-      'بوجدور': 'Boujdour',
-      'طرفاية': 'Tarfaya',
-      'إفران': 'Ifrane',
-      'وزان': 'Ouazzane'
-    },
-    en: {
-      'الدار البيضاء': 'Casablanca',
-      'الرباط': 'Rabat',
-      'مراكش': 'Marrakech',
-      'فاس': 'Fes',
-      'طنجة': 'Tangier',
-      'أكادير': 'Agadir',
-      'مكناس': 'Meknes',
-      'وجدة': 'Oujda',
-      'القنيطرة': 'Kenitra',
-      'تطوان': 'Tetouan',
-      'آسفي': 'Safi',
-      'المحمدية': 'Mohammedia',
-      'خريبكة': 'Khouribga',
-      'الجديدة': 'El Jadida',
-      'بني ملال': 'Beni Mellal',
-      'الناظور': 'Nador',
-      'تازة': 'Taza',
-      'سطات': 'Settat',
-      'برشيد': 'Berrechid',
-      'الخميسات': 'Khemisset',
-      'كلميم': 'Guelmim',
-      'العيون': 'Laayoune',
-      'الداخلة': 'Dakhla',
-      'القصر الكبير': 'Ksar El Kebir',
-      'العرائش': 'Larache',
-      'كرسيف': 'Guercif',
-      'ورزازات': 'Ouarzazate',
-      'تارودانت': 'Taroudant',
-      'إنزكان': 'Inezgane',
-      'أيت ملول': 'Ait Melloul',
-      'سيدي قاسم': 'Sidi Kacem',
-      'سيدي سليمان': 'Sidi Slimane',
-      'تيزنيت': 'Tiznit',
-      'أزرو': 'Azrou',
-      'ميدلت': 'Midelt',
-      'اليوسفية': 'Youssoufia',
-      'طانطان': 'Tan-Tan',
-      'سيدي بنور': 'Sidi Bennour',
-      'الصخيرات': 'Skhirat',
-      'تمارة': 'Temara',
-      'الفنيدق': 'Fnideq',
-      'مرتيل': 'Martil',
-      'الرشيدية': 'Errachidia',
-      'تنغير': 'Tinghir',
-      'شفشاون': 'Chefchaouen',
-      'الحسيمة': 'Al Hoceima',
-      'أصيلة': 'Asilah',
-      'بوجدور': 'Boujdour',
-      'طرفاية': 'Tarfaya',
-      'إفران': 'Ifrane',
-      'وزان': 'Ouazzane'
-    }
-  };
+ const cityNames = {
+  ar: Object.fromEntries(moroccanCities.map(c => [c, c])),
+  fr: {
+    'الدار البيضاء': 'Casablanca',
+    'الرباط': 'Rabat',
+    'مراكش': 'Marrakech',
+    'فاس': 'Fès',
+    'طنجة': 'Tanger',
+    'أكادير': 'Agadir',
+    'مكناس': 'Meknès',
+    'وجدة': 'Oujda',
+    'القنيطرة': 'Kénitra',
+    'تطوان': 'Tétouan',
+    'آسفي': 'Safi',
+    'المحمدية': 'Mohammédia',
+    'خريبكة': 'Khouribga',
+    'الجديدة': 'El Jadida',
+    'بني ملال': 'Béni Mellal',
+    'الناظور': 'Nador',
+    'تازة': 'Taza',
+    'سطات': 'Settat',
+    'برشيد': 'Berrechid',
+    'الخميسات': 'Khémisset',
+    'كلميم': 'Guelmim',
+    'العيون': 'Laâyoune',
+    'الداخلة': 'Dakhla',
+    'القصر الكبير': 'Ksar El Kébir',
+    'العرائش': 'Larache',
+    'كرسيف': 'Guercif',
+    'ورزازات': 'Ouarzazate',
+    'تارودانت': 'Taroudant',
+    'إنزكان': 'Inezgane',
+    'أيت ملول': 'Aït Melloul',
+    'سيدي قاسم': 'Sidi Kacem',
+    'سيدي سليمان': 'Sidi Slimane',
+    'تيزنيت': 'Tiznit',
+    'أزرو': 'Azrou',
+    'ميدلت': 'Midelt',
+    'اليوسفية': 'Youssoufia',
+    'طانطان': 'Tan-Tan',
+    'سيدي بنور': 'Sidi Bennour',
+    'الصخيرات': 'Skhirat',
+    'تمارة': 'Témara',
+    'الفنيدق': 'Fnideq',
+    'مرتيل': 'Martil',
+    'الرشيدية': 'Errachidia',
+    'تنغير': 'Tinghir',
+    'شفشاون': 'Chefchaouen',
+    'الحسيمة': 'Al Hoceïma',
+    'أصيلة': 'Asilah',
+    'بوجدور': 'Boujdour',
+    'طرفاية': 'Tarfaya',
+    'إفران': 'Ifrane',
+    'وزان': 'Ouazzane'
+  },
+  en: {
+    'الدار البيضاء': 'Casablanca',
+    'الرباط': 'Rabat',
+    'مراكش': 'Marrakech',
+    'فاس': 'Fes',
+    'طنجة': 'Tangier',
+    'أكادير': 'Agadir',
+    'مكناس': 'Meknes',
+    'وجدة': 'Oujda',
+    'القنيطرة': 'Kenitra',
+    'تطوان': 'Tetouan',
+    'آسفي': 'Safi',
+    'المحمدية': 'Mohammedia',
+    'خريبكة': 'Khouribga',
+    'الجديدة': 'El Jadida',
+    'بني ملال': 'Beni Mellal',
+    'الناظور': 'Nador',
+    'تازة': 'Taza',
+    'سطات': 'Settat',
+    'برشيد': 'Berrechid',
+    'الخميسات': 'Khemisset',
+    'كلميم': 'Guelmim',
+    'العيون': 'Laayoune',
+    'الداخلة': 'Dakhla',
+    'القصر الكبير': 'Ksar El Kebir',
+    'العرائش': 'Larache',
+    'كرسيف': 'Guercif',
+    'ورزازات': 'Ouarzazate',
+    'تارودانت': 'Taroudant',
+    'إنزكان': 'Inezgane',
+    'أيت ملول': 'Ait Melloul',
+    'سيدي قاسم': 'Sidi Kacem',
+    'سيدي سليمان': 'Sidi Slimane',
+    'تيزنيت': 'Tiznit',
+    'أزرو': 'Azrou',
+    'ميدلت': 'Midelt',
+    'اليوسفية': 'Youssoufia',
+    'طانطان': 'Tan-Tan',
+    'سيدي بنور': 'Sidi Bennour',
+    'الصخيرات': 'Skhirat',
+    'تمارة': 'Temara',
+    'الفنيدق': 'Fnideq',
+    'مرتيل': 'Martil',
+    'الرشيدية': 'Errachidia',
+    'تنغير': 'Tinghir',
+    'شفشاون': 'Chefchaouen',
+    'الحسيمة': 'Al Hoceima',
+    'أصيلة': 'Asilah',
+    'بوجدور': 'Boujdour',
+    'طرفاية': 'Tarfaya',
+    'إفران': 'Ifrane',
+    'وزان': 'Ouazzane'
+  }
+ };
 
+ function normalizeCityKey(city) {
+  if (!city) return '';
+  if (cityNames.ar[city] || cityNames.fr[city] || cityNames.en[city]) return city;
+  const frHit = Object.entries(cityNames.fr).find(([, label]) => label === city);
+  if (frHit) return frHit[0];
+  const enHit = Object.entries(cityNames.en).find(([, label]) => label === city);
+  if (enHit) return enHit[0];
+  return city;
+ }
+
+ function getCityLabel(city) {
+  const key = normalizeCityKey(city);
+  if (!key) return '';
+  const lang = getLang();
+  return (cityNames[lang] && cityNames[lang][key]) || key;
+ }
+
+ function getCurrentCityOptions(lang) {
+  const labels = cityNames[lang] || cityNames.ar;
   return moroccanCities.map(c => {
-    const translated = mapCities[lang]?.[c] || c;
+    const translated = labels[c] || c;
     return `<option value="${c}">${translated}</option>`;
   }).join('');
 }
@@ -3048,18 +3076,18 @@ function toggleCustomAnnProf() {
     };
   }
 
-  function fillFilterSelects(target, d, current = {}) {
+  function fillFilterSelects(target, d, current = {}, lang = getLang()) {
     const cityEl = document.getElementById(`${target}CityFilter`);
     const profEl = document.getElementById(`${target}ProfFilter`);
     const genderEl = document.getElementById(`${target}GenderFilter`);
     const distanceEl = document.getElementById(`${target}DistanceFilter`);
 
-    if (cityEl) cityEl.innerHTML = `<option value="">${d.allC}</option>` + getCurrentCityOptions(getLang());
+    if (cityEl) cityEl.innerHTML = `<option value="">${d.allC}</option>` + getCurrentCityOptions(lang);
     if (profEl) profEl.innerHTML = `<option value="">${d.allP}</option>` + getJobOptions();
     if (genderEl) genderEl.innerHTML = `<option value="">${d.allGenders}</option><option value="homme">👨 ${d.male}</option><option value="femme">👩 ${d.female}</option>`;
     if (distanceEl) distanceEl.innerHTML = `<option value="">${d.allDistances}</option><option value="5">${d.dist5}</option><option value="10">${d.dist10}</option><option value="20">${d.dist20}</option><option value="50">${d.dist50}</option>`;
 
-    if (cityEl) cityEl.value = current.city || '';
+    if (cityEl) cityEl.value = normalizeCityKey(current.city || '');
     if (profEl) profEl.value = current.profession || '';
     if (genderEl) genderEl.value = current.gender || '';
     if (distanceEl) distanceEl.value = current.distance || '';
@@ -3262,11 +3290,19 @@ function applyLanguage(lang) {
   }
 
   const cityOptions = getCurrentCityOptions(lang);
-  document.querySelectorAll('.city-list').forEach(s => s.innerHTML = cityOptions);
-  document.querySelectorAll('.prof-list').forEach(s => s.innerHTML = getJobOptions());
+  document.querySelectorAll('.city-list').forEach(s => {
+    const prev = normalizeCityKey(s.value);
+    s.innerHTML = cityOptions;
+    if (prev) s.value = prev;
+  });
+  document.querySelectorAll('.prof-list').forEach(s => {
+    const prev = s.value;
+    s.innerHTML = getJobOptions();
+    if (prev) s.value = prev;
+  });
 
-  fillFilterSelects('owner', d, ownerCurrent);
-  fillFilterSelects('worker', d, workerCurrent);
+  fillFilterSelects('owner', d, ownerCurrent, lang);
+  fillFilterSelects('worker', d, workerCurrent, lang);
 
   const langAuth = document.getElementById('langAuth');
   if (langAuth) langAuth.value = lang;
@@ -3736,7 +3772,7 @@ async function loadWorkers(target) {
         : null;
 
       let passFilter = true;
-      if (filters.city && w.city !== filters.city) passFilter = false;
+      if (filters.city && normalizeCityKey(w.city) !== normalizeCityKey(filters.city)) passFilter = false;
       if (filters.profession && w.profession !== filters.profession) passFilter = false;
       if (filters.gender && w.gender !== filters.gender) passFilter = false;
       if (filters.distance && dist != null && dist > parseFloat(filters.distance)) passFilter = false;
@@ -3915,7 +3951,7 @@ allWorkers.forEach(w => {
 
             <div class="detail-item">
               <i class="fas fa-map-marker-alt"></i>
-              <span>${escapeHtml(w.city || '')}${distText ? ' · ' + distText : ''}</span>
+              <span>${escapeHtml(getCityLabel(w.city || ''))}${distText ? ' · ' + distText : ''}</span>
             </div>
 
             <div class="worker-status">
@@ -4137,7 +4173,7 @@ function openWhatsApp(phone) {
   
   const rating = currentUser.avgRating ? currentUser.avgRating.toFixed(1) : t('new');
   document.getElementById('wRating').innerHTML = `★ ${rating}`;
-  document.getElementById('wInfo').innerText = `${getJobLabel(currentUser.profession)} | ${currentUser.city || ''} | ${currentUser.phone || ''}`;
+  document.getElementById('wInfo').innerText = `${getJobLabel(currentUser.profession)} | ${getCityLabel(currentUser.city || '')} | ${currentUser.phone || ''}`;
 }
 function openEdit() {
   if (!currentUser) return;
@@ -4277,7 +4313,7 @@ document.getElementById('editModal').style.display = 'flex';
       <div class="announcement-title">${escapeHtml(a.title || '')}</div>
 
       <div class="announcement-meta">
-        <span class="chip"><i class="fas fa-city"></i> ${escapeHtml(a.city || '')}</span>
+        <span class="chip"><i class="fas fa-city"></i> ${escapeHtml(getCityLabel(a.city || ''))}</span>
         <span class="chip"><i class="fas fa-briefcase"></i> ${escapeHtml(getJobLabel(a.profession))}</span>
         <span class="chip"><i class="fas fa-user"></i> ${t('announcedBy')} ${escapeHtml(a.ownerName || '')}</span>
         ${created ? `<span class="chip"><i class="fas fa-calendar"></i> ${escapeHtml(created)}</span>` : ''}
@@ -4605,20 +4641,20 @@ async function shareProfile() {
 
 Nom: ${currentUser.name || ''}
 Métier: ${getJobLabel(currentUser.profession)}
-Ville: ${currentUser.city || ''}
+Ville: ${getCityLabel(currentUser.city || '')}
 Téléphone: ${currentUser.phone || ''}`
       : lang === 'en'
       ? `CHR Jobs Profile
 
 Name: ${currentUser.name || ''}
 Job: ${getJobLabel(currentUser.profession)}
-City: ${currentUser.city || ''}
+City: ${getCityLabel(currentUser.city || '')}
 Phone: ${currentUser.phone || ''}`
       : `ملف CHR Jobs
 
 الاسم: ${currentUser.name || ''}
 المهنة: ${getJobLabel(currentUser.profession)}
-المدينة: ${currentUser.city || ''}
+المدينة: ${getCityLabel(currentUser.city || '')}
 الهاتف: ${currentUser.phone || ''}`;
 
   try {
