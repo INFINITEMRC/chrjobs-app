@@ -1417,9 +1417,24 @@ body {
   };
 
   if ('serviceWorker' in navigator && !isCapacitorNative()) {
+    let chrSwRefreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (chrSwRefreshing) return;
+      chrSwRefreshing = true;
+      location.reload();
+    });
     window.addEventListener('load', async () => {
       try {
-        await navigator.serviceWorker.register('sw.js?v=6');
+        if (window.caches) {
+          const keys = await caches.keys();
+          await Promise.all(
+            keys
+              .filter((key) => key !== 'chrjobs-static-v8')
+              .map((key) => caches.delete(key))
+          );
+        }
+        const reg = await navigator.serviceWorker.register('sw.js?v=8');
+        await reg.update();
         console.log('Service worker registered');
       } catch (e) {
         console.error('SW register error:', e);

@@ -1,7 +1,5 @@
-const CACHE_NAME = 'chrjobs-static-v5';
+const CACHE_NAME = 'chrjobs-static-v8';
 const APP_SHELL = [
-  './',
-  './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -37,12 +35,19 @@ function isSameOrigin(request) {
   return new URL(request.url).origin === self.location.origin;
 }
 
+function isHtmlRequest(request) {
+  if (request.mode === 'navigate') return true;
+  if (request.destination === 'document') return true;
+  const url = new URL(request.url);
+  return url.pathname === '/' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/');
+}
+
 function shouldCache(request, response) {
   if (!response || !response.ok || response.type !== 'basic') return false;
   if (!isSameOrigin(request)) return false;
+  if (isHtmlRequest(request)) return false;
 
   const cacheableDestinations = new Set([
-    'document',
     'image',
     'style',
     'font',
@@ -58,9 +63,8 @@ function isFirebaseLikeRequest(request) {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -68,15 +72,12 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
+          if (key !== CACHE_NAME) return caches.delete(key);
           return Promise.resolve(false);
         })
       )
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -86,21 +87,13 @@ self.addEventListener('fetch', (event) => {
   if (!isSameOrigin(request)) return;
   if (isFirebaseLikeRequest(request)) return;
 
-  if (request.mode === 'navigate') {
+  if (isHtmlRequest(request)) {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          if (shouldCache(request, response)) {
-            const clone = response.clone();
-            event.waitUntil(
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone))
-            );
-          }
-          return response;
-        })
+        .then((response) => response)
         .catch(async () => {
-          const cachedPage = await caches.match(request);
-          return cachedPage || caches.match('./index.html') || new Response(OFFLINE_HTML, {
+          const cachedPage = await caches.match('./index.html');
+          return cachedPage || new Response(OFFLINE_HTML, {
             headers: { 'Content-Type': 'text/html; charset=UTF-8' }
           });
         })
@@ -110,9 +103,7 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.match(request).then((cached) => {
-      if (cached) return cached;
-
-      return fetch(request)
+      const networkFetch = fetch(request)
         .then((response) => {
           if (shouldCache(request, response)) {
             const clone = response.clone();
@@ -122,7 +113,9 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => Response.error());
+        .catch(() => cached || Response.error());
+
+      return cached || networkFetch;
     })
   );
 });
