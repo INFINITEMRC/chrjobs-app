@@ -1185,6 +1185,31 @@
 
     .badge-new { background: var(--danger); color: white; font-size: 11px; padding: 3px 8px; border-radius: 30px; margin-right: 8px; }
     .forgot-password { text-align: left; margin-top: 10px; font-size: 12px; color: var(--accent); cursor: pointer; }
+    .auth-method-switch {
+      display: flex;
+      gap: 8px;
+      margin: 8px 0 14px;
+      padding: 4px;
+      background: rgba(0,0,0,0.04);
+      border-radius: 14px;
+    }
+    .auth-method-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--dark);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 8px;
+      border-radius: 11px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .auth-method-btn.active {
+      background: #fff;
+      box-shadow: var(--shadow-sm);
+      color: var(--accent);
+    }
 
    .modal.show {
   display: flex !important;
@@ -1546,6 +1571,10 @@ body {
           </div>
         </div>
 
+        <div class="auth-method-switch" role="tablist" aria-label="Login method">
+          <button type="button" class="auth-method-btn active" id="authMethodPhoneBtn" onclick="setAuthMethod('phone')"></button>
+          <button type="button" class="auth-method-btn" id="authMethodEmailBtn" onclick="setAuthMethod('email')"></button>
+        </div>
         <div id="phoneAuthFields">
           <input type="tel" id="authPhone" dir="ltr" placeholder="06XXXXXXXX" autocomplete="tel" />
         </div>
@@ -1556,7 +1585,6 @@ body {
         <div class="forgot-password" onclick="resetPassword()" id="forgotPassText" style="display:none">نسيت كلمة المرور؟</div>
         <button class="btn btn-main" onclick="handleAuth()" id="btnSubmit" style="margin-top:20px;">دخول</button>
         <p onclick="toggleAuth()" id="toggleTxt" style="cursor:pointer; font-size:14px; margin-top:25px; color:var(--accent); font-weight:600;"></p>
-        <p onclick="toggleEmailLoginMode()" id="emailLoginToggle" style="cursor:pointer; font-size:12px; margin-top:12px; color:#888; font-weight:600;"></p>
         <div class="legal-links">
           <a href="privacy.html">سياسة الخصوصية</a>
           <span>·</span>
@@ -1969,19 +1997,23 @@ document.getElementById('confirmOkBtn').addEventListener('click', async () => {
     const phoneFields = document.getElementById('phoneAuthFields');
     const emailFields = document.getElementById('emailAuthFields');
     const forgot = document.getElementById('forgotPassText');
-    const toggle = document.getElementById('emailLoginToggle');
+    const phoneBtn = document.getElementById('authMethodPhoneBtn');
+    const emailBtn = document.getElementById('authMethodEmailBtn');
     if (phoneFields) phoneFields.style.display = useEmailLogin ? 'none' : 'block';
     if (emailFields) emailFields.style.display = useEmailLogin ? 'block' : 'none';
     if (forgot) forgot.style.display = useEmailLogin && isLogin ? 'block' : 'none';
-    if (toggle) {
-      toggle.innerText = useEmailLogin
-        ? t('phoneLoginToggle')
-        : t('emailLoginToggle');
+    if (phoneBtn) {
+      phoneBtn.classList.toggle('active', !useEmailLogin);
+      phoneBtn.innerText = t('authMethodPhone');
+    }
+    if (emailBtn) {
+      emailBtn.classList.toggle('active', useEmailLogin);
+      emailBtn.innerText = t('authMethodEmail');
     }
   }
 
-  function toggleEmailLoginMode() {
-    useEmailLogin = !useEmailLogin;
+  function setAuthMethod(method) {
+    useEmailLogin = method === 'email';
     updateAuthModeUI();
   }
 
@@ -2104,6 +2136,8 @@ page: 'صفحة',
       nameP:'الاسم الكامل',
       emailP:'البريد الإلكتروني',
       phoneP:'رقم الهاتف (06XXXXXXXX)',
+      authMethodPhone:'الهاتف',
+      authMethodEmail:'الإيميل',
       emailLoginToggle:'دخول بالإيميل',
       phoneLoginToggle:'دخول برقم الهاتف',
       invalidPhone:'رقم الهاتف غير صالح',
@@ -2253,6 +2287,8 @@ page: 'Page',
       nameP:'Nom complet',
       emailP:'Email',
       phoneP:'Numéro de téléphone (06XXXXXXXX)',
+      authMethodPhone:'Téléphone',
+      authMethodEmail:'Email',
       emailLoginToggle:'Connexion par email',
       phoneLoginToggle:'Connexion par téléphone',
       invalidPhone:'Numéro de téléphone invalide',
@@ -2388,6 +2424,8 @@ page: 'Page',
       nameP:'Full name',
       emailP:'Email',
       phoneP:'Phone number (06XXXXXXXX)',
+      authMethodPhone:'Phone',
+      authMethodEmail:'Email',
       emailLoginToggle:'Sign in with email',
       phoneLoginToggle:'Sign in with phone',
       invalidPhone:'Invalid phone number',
@@ -3175,7 +3213,6 @@ function applyLanguage(lang) {
     workerWorkersLabel: d.workersCount,
     workerRatingLabel: d.avgRating,
     forgotPassText: d.forgotPass,
-    emailLoginToggle: useEmailLogin ? d.phoneLoginToggle : d.emailLoginToggle,
     announceFormTitle: d.announceFormTitle,
     publishAnnBtn: d.publishAnnouncement,
     announcementsTitleOwner: d.announcementsTitle,
