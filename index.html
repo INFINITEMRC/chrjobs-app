@@ -1543,15 +1543,20 @@ body {
           <div id="workerExtra" style="display:none">
             <select id="regCity" class="city-list"></select>
             <select id="regProf" class="prof-list"></select>
-            <input type="tel" id="regPhone" placeholder="06XXXXXXXX" dir="ltr" />
           </div>
         </div>
 
-        <input type="email" id="email" dir="ltr" placeholder="البريد الإلكتروني" />
-        <input type="password" id="password" dir="ltr" placeholder="كلمة السر" />
-        <div class="forgot-password" onclick="resetPassword()" id="forgotPassText">نسيت كلمة المرور؟</div>
+        <div id="phoneAuthFields">
+          <input type="tel" id="authPhone" dir="ltr" placeholder="06XXXXXXXX" autocomplete="tel" />
+        </div>
+        <div id="emailAuthFields" style="display:none">
+          <input type="email" id="email" dir="ltr" placeholder="البريد الإلكتروني" autocomplete="username" />
+        </div>
+        <input type="password" id="password" dir="ltr" placeholder="كلمة السر" autocomplete="current-password" />
+        <div class="forgot-password" onclick="resetPassword()" id="forgotPassText" style="display:none">نسيت كلمة المرور؟</div>
         <button class="btn btn-main" onclick="handleAuth()" id="btnSubmit" style="margin-top:20px;">دخول</button>
         <p onclick="toggleAuth()" id="toggleTxt" style="cursor:pointer; font-size:14px; margin-top:25px; color:var(--accent); font-weight:600;"></p>
+        <p onclick="toggleEmailLoginMode()" id="emailLoginToggle" style="cursor:pointer; font-size:12px; margin-top:12px; color:#888; font-weight:600;"></p>
         <div class="legal-links">
           <a href="privacy.html">سياسة الخصوصية</a>
           <span>·</span>
@@ -1940,6 +1945,46 @@ document.getElementById('confirmOkBtn').addEventListener('click', async () => {
 });
 
   let isLogin = true;
+  let useEmailLogin = false;
+  const PHONE_AUTH_DOMAIN = 'phone.chrjobs.local';
+
+  function normalizeMoroccoPhone(input) {
+    if (!input) return null;
+    let digits = String(input).replace(/[^\d]/g, '');
+    if (digits.startsWith('00212')) digits = digits.slice(2);
+    if (digits.startsWith('0') && digits.length === 10) {
+      digits = '212' + digits.slice(1);
+    } else if (digits.length === 9 && /^[67]/.test(digits)) {
+      digits = '212' + digits;
+    }
+    if (!/^212[67]\d{8}$/.test(digits)) return null;
+    return digits;
+  }
+
+  function phoneToAuthEmail(normalizedPhone) {
+    return normalizedPhone + '@' + PHONE_AUTH_DOMAIN;
+  }
+
+  function updateAuthModeUI() {
+    const phoneFields = document.getElementById('phoneAuthFields');
+    const emailFields = document.getElementById('emailAuthFields');
+    const forgot = document.getElementById('forgotPassText');
+    const toggle = document.getElementById('emailLoginToggle');
+    if (phoneFields) phoneFields.style.display = useEmailLogin ? 'none' : 'block';
+    if (emailFields) emailFields.style.display = useEmailLogin ? 'block' : 'none';
+    if (forgot) forgot.style.display = useEmailLogin && isLogin ? 'block' : 'none';
+    if (toggle) {
+      toggle.innerText = useEmailLogin
+        ? t('phoneLoginToggle')
+        : t('emailLoginToggle');
+    }
+  }
+
+  function toggleEmailLoginMode() {
+    useEmailLogin = !useEmailLogin;
+    updateAuthModeUI();
+  }
+
   let currentUser = null;
   let ownerMap = null;
   let workerMap = null;
@@ -2058,6 +2103,11 @@ page: 'صفحة',
       write:'اكتب رسالة...',
       nameP:'الاسم الكامل',
       emailP:'البريد الإلكتروني',
+      phoneP:'رقم الهاتف (06XXXXXXXX)',
+      emailLoginToggle:'دخول بالإيميل',
+      phoneLoginToggle:'دخول برقم الهاتف',
+      invalidPhone:'رقم الهاتف غير صالح',
+      phoneAlreadyInUse:'رقم الهاتف مستخدم بالفعل',
       passP:'كلمة السر',
       findTitle:'ابحث عن موظفين في دقائق',
       findSub:'وظف باريستا، نادل وطباخ بالقرب منك',
@@ -2202,6 +2252,11 @@ page: 'Page',
       write:'Message...',
       nameP:'Nom complet',
       emailP:'Email',
+      phoneP:'Numéro de téléphone (06XXXXXXXX)',
+      emailLoginToggle:'Connexion par email',
+      phoneLoginToggle:'Connexion par téléphone',
+      invalidPhone:'Numéro de téléphone invalide',
+      phoneAlreadyInUse:'Ce numéro est déjà utilisé',
       passP:'Mot de passe',
       findTitle:'Trouvez du personnel en quelques minutes',
       findSub:'Embauchez Baristas, Serveurs et Chefs près de chez vous',
@@ -2332,6 +2387,11 @@ page: 'Page',
       write:'Type...',
       nameP:'Full name',
       emailP:'Email',
+      phoneP:'Phone number (06XXXXXXXX)',
+      emailLoginToggle:'Sign in with email',
+      phoneLoginToggle:'Sign in with phone',
+      invalidPhone:'Invalid phone number',
+      phoneAlreadyInUse:'This phone number is already used',
       passP:'Password',
       findTitle:'Find staff in minutes',
       findSub:'Hire Baristas, Waiters & Chefs near you',
@@ -3063,8 +3123,8 @@ function applyLanguage(lang) {
   const editPhone = document.getElementById('editPhone');
   if (editPhone) editPhone.placeholder = d.phonePlaceholder;
 
-  const regPhone = document.getElementById('regPhone');
-  if (regPhone) regPhone.placeholder = d.phonePlaceholder;
+  const authPhone = document.getElementById('authPhone');
+  if (authPhone) authPhone.placeholder = d.phoneP || d.phonePlaceholder;
 
   const annProfCustom = document.getElementById('annProfCustom');
   if (annProfCustom) annProfCustom.placeholder = d.customJobPlaceholder;
@@ -3115,6 +3175,7 @@ function applyLanguage(lang) {
     workerWorkersLabel: d.workersCount,
     workerRatingLabel: d.avgRating,
     forgotPassText: d.forgotPass,
+    emailLoginToggle: useEmailLogin ? d.phoneLoginToggle : d.emailLoginToggle,
     announceFormTitle: d.announceFormTitle,
     publishAnnBtn: d.publishAnnouncement,
     announcementsTitleOwner: d.announcementsTitle,
@@ -3141,6 +3202,8 @@ function applyLanguage(lang) {
 
   const password = document.getElementById('password');
   if (password) password.placeholder = d.passP;
+
+  updateAuthModeUI();
 
   const regName = document.getElementById('regName');
   if (regName) regName.placeholder = d.nameP;
@@ -3190,9 +3253,11 @@ function applyLanguage(lang) {
     isLogin = !isLogin;
     document.getElementById('signupOnly').style.display = isLogin ? 'none' : 'block';
     applyLanguage(document.getElementById('langAuth').value);
+    updateAuthModeUI();
   }
 
   async function resetPassword() {
+    if (!useEmailLogin) return;
     const email = document.getElementById('email').value.trim();
     if (!email) return showToast(t('enterEmailFirst'));
     try {
@@ -3210,9 +3275,20 @@ async function initAuthPersistence() {
   }
 }
   async function handleAuth() {
-  const email = document.getElementById('email').value.trim();
   const pass = document.getElementById('password').value.trim();
-  if (!email || !pass) return showToast(t('fillAllFields'));
+  let email = '';
+  let normalizedPhone = null;
+
+  if (useEmailLogin) {
+    email = document.getElementById('email').value.trim();
+    if (!email || !pass) return showToast(t('fillAllFields'));
+  } else {
+    const phoneInput = document.getElementById('authPhone').value.trim();
+    if (!phoneInput || !pass) return showToast(t('fillAllFields'));
+    normalizedPhone = normalizeMoroccoPhone(phoneInput);
+    if (!normalizedPhone) return showToast(t('invalidPhone'));
+    email = phoneToAuthEmail(normalizedPhone);
+  }
 
   try {
     if (isLogin) {
@@ -3230,6 +3306,10 @@ async function initAuthPersistence() {
         photoUrl = await uploadImageToCloudinary(photoFile);
       }
 
+      if (!useEmailLogin && !normalizedPhone) {
+        return showToast(t('invalidPhone'));
+      }
+
       const res = await auth.createUserWithEmailAndPassword(email, pass);
 
       const data = {
@@ -3237,7 +3317,8 @@ async function initAuthPersistence() {
         name,
         gender: document.getElementById('regGender').value,
         role,
-        email,
+        email: useEmailLogin ? email : '',
+        phone: normalizedPhone || '',
         photoUrl,
         avgRating: 0,
         numReviews: 0,
@@ -3260,12 +3341,10 @@ async function initAuthPersistence() {
       if (role === 'worker') {
         data.city = document.getElementById('regCity').value;
         data.profession = document.getElementById('regProf').value;
-        data.phone = document.getElementById('regPhone').value.trim();
         data.lat = 33.5;
         data.lng = -7.5;
       } else {
         data.city = '';
-        data.phone = '';
       }
 
       await db.collection('users').doc(res.user.uid).set(data);
@@ -3276,11 +3355,19 @@ async function initAuthPersistence() {
     let errorMessage = e.message;
 
     if (e.code === 'auth/email-already-in-use') {
-      errorMessage = 'البريد الإلكتروني مستخدم بالفعل';
+      errorMessage = useEmailLogin ? 'البريد الإلكتروني مستخدم بالفعل' : t('phoneAlreadyInUse');
     } else if (e.code === 'auth/invalid-email') {
-      errorMessage = 'البريد الإلكتروني غير صالح';
+      errorMessage = useEmailLogin ? 'البريد الإلكتروني غير صالح' : t('invalidPhone');
     } else if (e.code === 'auth/weak-password') {
       errorMessage = 'كلمة السر ضعيفة - يجب أن تكون 6 أحرف على الأقل';
+    } else if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
+      errorMessage = useEmailLogin
+        ? e.message
+        : (getLang() === 'fr'
+          ? 'Numéro ou mot de passe incorrect'
+          : getLang() === 'en'
+            ? 'Wrong phone number or password'
+            : 'رقم الهاتف أو كلمة السر غير صحيحة');
     }
 
     showToast(errorMessage);
