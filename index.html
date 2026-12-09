@@ -1503,6 +1503,7 @@ body {
       <input type="text" id="editName" placeholder="الاسم الكامل" />
       <input type="tel" id="editPhone" placeholder="" />
       <select id="editGender"></select>
+      <select id="editCountry" onchange="onCountryChange('edit')" aria-label="Country"></select>
       <div id="editCityWrap">
   <select id="editCity" class="city-list"></select>
 </div>
@@ -1567,6 +1568,7 @@ body {
           
           <input type="text" id="regName" placeholder="الاسم الكامل" />
           <select id="regGender"></select>
+          <select id="regCountry" onchange="onCountryChange('reg')" aria-label="Country"></select>
           <select id="regRole" onchange="document.getElementById('workerExtra').style.display=this.value==='worker'?'block':'none'">
             <option value="owner" id="optOwner">صاحب عمل</option>
             <option value="worker" id="optWorker">باحث عن عمل</option>
@@ -2059,13 +2061,50 @@ let workersPage = {
     Notification.requestPermission().catch(() => {});
   }
 
-  const moroccanCities = [
-    'الدار البيضاء','الرباط','مراكش','فاس','طنجة','أكادير','مكناس','وجدة','القنيطرة','تطوان',
-    'آسفي','المحمدية','خريبكة','الجديدة','بني ملال','الناظور','تازة','سطات','برشيد','الخميسات',
-    'كلميم','العيون','الداخلة','القصر الكبير','العرائش','كرسيف','ورزازات','تارودانت','إنزكان','أيت ملول',
-    'سيدي قاسم','سيدي سليمان','تيزنيت','أزرو','ميدلت','اليوسفية','طانطان','سيدي بنور','الصخيرات','تمارة',
-    'الفنيدق','مرتيل','الرشيدية','تنغير','شفشاون','الحسيمة','أصيلة','بوجدور','طرفاية','إفران','وزان'
-  ].sort();
+  const countryNames = {
+    MA: { ar: 'المغرب', fr: 'Maroc', en: 'Morocco' },
+    DZ: { ar: 'الجزائر', fr: 'Algérie', en: 'Algeria' },
+    TN: { ar: 'تونس', fr: 'Tunisie', en: 'Tunisia' },
+    FR: { ar: 'فرنسا', fr: 'France', en: 'France' }
+  };
+
+  const citiesByCountry = {
+    MA: [
+      'الدار البيضاء','الرباط','مراكش','فاس','طنجة','أكادير','مكناس','وجدة','القنيطرة','تطوان',
+      'آسفي','المحمدية','خريبكة','الجديدة','بني ملال','الناظور','تازة','سطات','برشيد','الخميسات',
+      'كلميم','العيون','الداخلة','القصر الكبير','العرائش','كرسيف','ورزازات','تارودانت','إنزكان','أيت ملول',
+      'سيدي قاسم','سيدي سليمان','تيزنيت','أزرو','ميدلت','اليوسفية','طانطان','سيدي بنور','الصخيرات','تمارة',
+      'الفنيدق','مرتيل','الرشيدية','تنغير','شفشاون','الحسيمة','أصيلة','بوجدور','طرفاية','إفران','وزان'
+    ],
+    DZ: [
+      'الجزائر العاصمة','وهران','قسنطينة','عنابة','سطيف','باتنة','بجاية','تلمسان','البليدة','الشلف',
+      'سيدي بلعباس','ورقلة','قالمة','مستغانم','جيجل','بسكرة','تيزي وزو','بشار','سكيكدة','الوادي'
+    ],
+    TN: [
+      'تونس العاصمة','صفاقس','سوسة','القيروان','بنزرت','قابس','أريانة','المنستير','نابل','المهدية',
+      'جندوبة','قفصة','توزر','مدنين','تطاوين','باجة','زغوان','سيدي بوزيد','القصرين'
+    ],
+    FR: [
+      'باريس','ليون','مارسيليا','نيس','تولوز','بوردو','ليل','نانت','ستراسبورغ','مونبلييه',
+      'رن','غرونوبل','روان','ديجون','أنجي'
+    ]
+  };
+
+  const countryDefaults = {
+    MA: { lat: 33.57, lng: -7.59 },
+    DZ: { lat: 36.75, lng: 3.06 },
+    TN: { lat: 36.81, lng: 10.18 },
+    FR: { lat: 48.86, lng: 2.35 }
+  };
+
+  const allCityKeys = Object.keys(citiesByCountry).flatMap((code) => citiesByCountry[code]);
+  const cityCountryIndex = {};
+  Object.keys(citiesByCountry).forEach((code) => {
+    citiesByCountry[code].forEach((city) => { cityCountryIndex[city] = code; });
+  });
+
+  // Back-compat alias used by older helpers
+  const moroccanCities = citiesByCountry.MA.slice().sort();
 
   const jobs = {
     waiter: '🧑‍🍳',
@@ -2152,6 +2191,7 @@ page: 'صفحة',
       emailP:'البريد الإلكتروني',
       phoneP:'رقم الهاتف',
       city:'المدينة',
+      country:'الدولة',
       job:'المهنة',
       phone:'الهاتف',
       authMethodPhone:'الهاتف',
@@ -2331,6 +2371,7 @@ page: 'Page',
       emailP:'Email',
       phoneP:'Numéro de téléphone',
       city:'Ville',
+      country:'Pays',
       job:'Métier',
       phone:'Téléphone',
       authMethodPhone:'Téléphone',
@@ -2502,6 +2543,7 @@ page: 'Page',
       emailP:'Email',
       phoneP:'Phone number',
       city:'City',
+      country:'Country',
       job:'Job',
       phone:'Phone',
       authMethodPhone:'Phone',
@@ -3019,7 +3061,7 @@ async function uploadImageToCloudinary(file) {
 }
  
  const cityNames = {
-  ar: Object.fromEntries(moroccanCities.map(c => [c, c])),
+  ar: Object.fromEntries(allCityKeys.map(c => [c, c])),
   fr: {
     'الدار البيضاء': 'Casablanca',
     'الرباط': 'Rabat',
@@ -3071,7 +3113,61 @@ async function uploadImageToCloudinary(file) {
     'بوجدور': 'Boujdour',
     'طرفاية': 'Tarfaya',
     'إفران': 'Ifrane',
-    'وزان': 'Ouazzane'
+    'وزان': 'Ouazzane',
+    'الجزائر العاصمة': 'Alger',
+    'وهران': 'Oran',
+    'قسنطينة': 'Constantine',
+    'عنابة': 'Annaba',
+    'سطيف': 'Sétif',
+    'باتنة': 'Batna',
+    'بجاية': 'Béjaïa',
+    'تلمسان': 'Tlemcen',
+    'البليدة': 'Blida',
+    'الشلف': 'Chlef',
+    'سيدي بلعباس': 'Sidi Bel Abbès',
+    'ورقلة': 'Ouargla',
+    'قالمة': 'Guelma',
+    'مستغانم': 'Mostaganem',
+    'جيجل': 'Jijel',
+    'بسكرة': 'Biskra',
+    'تيزي وزو': 'Tizi Ouzou',
+    'بشار': 'Béchar',
+    'سكيكدة': 'Skikda',
+    'الوادي': 'El Oued',
+    'تونس العاصمة': 'Tunis',
+    'صفاقس': 'Sfax',
+    'سوسة': 'Sousse',
+    'القيروان': 'Kairouan',
+    'بنزرت': 'Bizerte',
+    'قابس': 'Gabès',
+    'أريانة': 'Ariana',
+    'المنستير': 'Monastir',
+    'نابل': 'Nabeul',
+    'المهدية': 'Mahdia',
+    'جندوبة': 'Jendouba',
+    'قفصة': 'Gafsa',
+    'توزر': 'Tozeur',
+    'مدنين': 'Médenine',
+    'تطاوين': 'Tataouine',
+    'باجة': 'Béja',
+    'زغوان': 'Zaghouan',
+    'سيدي بوزيد': 'Sidi Bouzid',
+    'القصرين': 'Kasserine',
+    'باريس': 'Paris',
+    'ليون': 'Lyon',
+    'مارسيليا': 'Marseille',
+    'نيس': 'Nice',
+    'تولوز': 'Toulouse',
+    'بوردو': 'Bordeaux',
+    'ليل': 'Lille',
+    'نانت': 'Nantes',
+    'ستراسبورغ': 'Strasbourg',
+    'مونبلييه': 'Montpellier',
+    'رن': 'Rennes',
+    'غرونوبل': 'Grenoble',
+    'روان': 'Rouen',
+    'ديجون': 'Dijon',
+    'أنجي': 'Angers'
   },
   en: {
     'الدار البيضاء': 'Casablanca',
@@ -3124,7 +3220,61 @@ async function uploadImageToCloudinary(file) {
     'بوجدور': 'Boujdour',
     'طرفاية': 'Tarfaya',
     'إفران': 'Ifrane',
-    'وزان': 'Ouazzane'
+    'وزان': 'Ouazzane',
+    'الجزائر العاصمة': 'Algiers',
+    'وهران': 'Oran',
+    'قسنطينة': 'Constantine',
+    'عنابة': 'Annaba',
+    'سطيف': 'Setif',
+    'باتنة': 'Batna',
+    'بجاية': 'Bejaia',
+    'تلمسان': 'Tlemcen',
+    'البليدة': 'Blida',
+    'الشلف': 'Chlef',
+    'سيدي بلعباس': 'Sidi Bel Abbes',
+    'ورقلة': 'Ouargla',
+    'قالمة': 'Guelma',
+    'مستغانم': 'Mostaganem',
+    'جيجل': 'Jijel',
+    'بسكرة': 'Biskra',
+    'تيزي وزو': 'Tizi Ouzou',
+    'بشار': 'Bechar',
+    'سكيكدة': 'Skikda',
+    'الوادي': 'El Oued',
+    'تونس العاصمة': 'Tunis',
+    'صفاقس': 'Sfax',
+    'سوسة': 'Sousse',
+    'القيروان': 'Kairouan',
+    'بنزرت': 'Bizerte',
+    'قابس': 'Gabes',
+    'أريانة': 'Ariana',
+    'المنستير': 'Monastir',
+    'نابل': 'Nabeul',
+    'المهدية': 'Mahdia',
+    'جندوبة': 'Jendouba',
+    'قفصة': 'Gafsa',
+    'توزر': 'Tozeur',
+    'مدنين': 'Medenine',
+    'تطاوين': 'Tataouine',
+    'باجة': 'Beja',
+    'زغوان': 'Zaghouan',
+    'سيدي بوزيد': 'Sidi Bouzid',
+    'القصرين': 'Kasserine',
+    'باريس': 'Paris',
+    'ليون': 'Lyon',
+    'مارسيليا': 'Marseille',
+    'نيس': 'Nice',
+    'تولوز': 'Toulouse',
+    'بوردو': 'Bordeaux',
+    'ليل': 'Lille',
+    'نانت': 'Nantes',
+    'ستراسبورغ': 'Strasbourg',
+    'مونبلييه': 'Montpellier',
+    'رن': 'Rennes',
+    'غرونوبل': 'Grenoble',
+    'روان': 'Rouen',
+    'ديجون': 'Dijon',
+    'أنجي': 'Angers'
   }
  };
 
@@ -3144,7 +3294,7 @@ async function uploadImageToCloudinary(file) {
  function getCityLookupIndex() {
   if (cityLookupIndex) return cityLookupIndex;
   cityLookupIndex = new Map();
-  moroccanCities.forEach((key) => {
+  allCityKeys.forEach((key) => {
     const variants = [
       key,
       unifyCityText(key),
@@ -3177,13 +3327,41 @@ async function uploadImageToCloudinary(file) {
   return table[key] || key;
  }
 
- function getCurrentCityOptions(lang) {
+ function getCountryLabel(code, lang = getLang()) {
+  const entry = countryNames[code];
+  if (!entry) return code || '';
+  return entry[lang] || entry.ar || code;
+ }
+
+ function getCountryOptions(lang = getLang()) {
+  return Object.keys(countryNames).map((code) => {
+    return `<option value="${code}">${getCountryLabel(code, lang)}</option>`;
+  }).join('');
+ }
+
+ function getCurrentCityOptions(lang, countryCode) {
   const labels = cityNames[lang] || cityNames.ar;
-  return moroccanCities.map(c => {
+  const list = (countryCode && citiesByCountry[countryCode])
+    ? citiesByCountry[countryCode].slice()
+    : allCityKeys.slice();
+  const locale = lang === 'ar' ? 'ar' : (lang === 'en' ? 'en' : 'fr');
+  list.sort((a, b) => String(labels[a] || a).localeCompare(String(labels[b] || b), locale));
+  return list.map((c) => {
     const translated = labels[c] || c;
     return `<option value="${c}">${translated}</option>`;
   }).join('');
 }
+
+ function onCountryChange(prefix) {
+  const countryEl = document.getElementById(prefix + 'Country');
+  const cityEl = document.getElementById(prefix + 'City');
+  if (!countryEl || !cityEl) return;
+  const country = countryEl.value || 'MA';
+  const prev = cityEl.value;
+  cityEl.innerHTML = getCurrentCityOptions(getLang(), country);
+  if ([...cityEl.options].some((o) => o.value === prev)) cityEl.value = prev;
+ }
+ window.onCountryChange = onCountryChange;
 
   function getJobOptions() {
   return Object.keys(jobs)
@@ -3446,10 +3624,28 @@ function applyLanguage(lang) {
     editGender.innerHTML = `<option value="homme">${d.homme}</option><option value="femme">${d.femme}</option>`;
   }
 
-  const cityOptions = getCurrentCityOptions(safeLang);
+  const countryOptions = getCountryOptions(safeLang);
+  const regCountry = document.getElementById('regCountry');
+  const editCountry = document.getElementById('editCountry');
+  if (regCountry) {
+    const prevCountry = regCountry.value || 'MA';
+    regCountry.innerHTML = countryOptions;
+    regCountry.value = countryNames[prevCountry] ? prevCountry : 'MA';
+    regCountry.setAttribute('aria-label', d.country || 'Country');
+  }
+  if (editCountry) {
+    const prevCountry = editCountry.value || (currentUser && currentUser.country) || 'MA';
+    editCountry.innerHTML = countryOptions;
+    editCountry.value = countryNames[prevCountry] ? prevCountry : 'MA';
+    editCountry.setAttribute('aria-label', d.country || 'Country');
+  }
+
   document.querySelectorAll('.city-list').forEach(s => {
     const prev = normalizeCityKey(s.value);
-    s.innerHTML = cityOptions;
+    let countryCode = null;
+    if (s.id === 'regCity') countryCode = regCountry?.value || 'MA';
+    else if (s.id === 'editCity') countryCode = editCountry?.value || (currentUser && currentUser.country) || 'MA';
+    s.innerHTML = getCurrentCityOptions(safeLang, countryCode);
     if (prev) s.value = prev;
   });
   document.querySelectorAll('.prof-list').forEach(s => {
@@ -3554,11 +3750,14 @@ async function initAuthPersistence() {
 
       const res = await auth.createUserWithEmailAndPassword(email, pass);
 
+      const country = document.getElementById('regCountry')?.value || 'MA';
+      const defaults = countryDefaults[country] || countryDefaults.MA;
       const data = {
         uid: res.user.uid,
         name,
         gender: document.getElementById('regGender').value,
         role,
+        country,
         email: useEmailLogin ? email : '',
         phone: normalizedPhone || '',
         photoUrl,
@@ -3583,8 +3782,8 @@ async function initAuthPersistence() {
       if (role === 'worker') {
         data.city = document.getElementById('regCity').value;
         data.profession = document.getElementById('regProf').value;
-        data.lat = 33.5;
-        data.lng = -7.5;
+        data.lat = defaults.lat;
+        data.lng = defaults.lng;
       } else {
         data.city = '';
       }
@@ -4346,6 +4545,13 @@ function openEdit() {
   document.getElementById('editPhone').value = currentUser.phone || '';
   document.getElementById('editGender').value = currentUser.gender || 'homme';
 
+  const editCountry = document.getElementById('editCountry');
+  if (editCountry) {
+    editCountry.innerHTML = getCountryOptions(getLang());
+    const inferred = currentUser.country || cityCountryIndex[normalizeCityKey(currentUser.city || '')] || 'MA';
+    editCountry.value = countryNames[inferred] ? inferred : 'MA';
+  }
+
   if (currentUser.role === 'worker') {
     const cityWrap = document.getElementById('editCityWrap');
     const profWrap = document.getElementById('editProfWrap');
@@ -4353,7 +4559,8 @@ function openEdit() {
     if (cityWrap) cityWrap.style.display = 'block';
     if (profWrap) profWrap.style.display = 'block';
 
-    document.getElementById('editCity').value = currentUser.city || '';
+    onCountryChange('edit');
+    document.getElementById('editCity').value = normalizeCityKey(currentUser.city || '');
     document.getElementById('editProf').value = currentUser.profession || '';
   } else {
     const cityWrap = document.getElementById('editCityWrap');
@@ -4378,6 +4585,7 @@ document.getElementById('editModal').style.display = 'flex';
       name: document.getElementById('editName').value.trim(),
       gender: document.getElementById('editGender').value,
       phone: document.getElementById('editPhone').value.trim(),
+      country: document.getElementById('editCountry')?.value || currentUser.country || 'MA',
       city: document.getElementById('editCity').value,
       profession: document.getElementById('editProf').value,
       photoUrl
