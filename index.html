@@ -1416,31 +1416,23 @@ body {
     }
   };
 
-  if ('serviceWorker' in navigator && !isCapacitorNative()) {
-    let chrSwRefreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (chrSwRefreshing) return;
-      chrSwRefreshing = true;
-      location.reload();
-    });
-    window.addEventListener('load', async () => {
-      try {
-        if (window.caches) {
-          const keys = await caches.keys();
-          await Promise.all(
-            keys
-              .filter((key) => key !== 'chrjobs-static-v10')
-              .map((key) => caches.delete(key))
-          );
-        }
-        const reg = await navigator.serviceWorker.register('sw.js?v=10');
-        await reg.update();
-        console.log('Service worker registered');
-      } catch (e) {
-        console.error('SW register error:', e);
+  // Kill stale service workers that were pinning an old Arabic-only UI
+  (async function clearStaleAppCache() {
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((reg) => reg.unregister()));
+        // One last update pass so old controlling SW can self-unregister
+        try { await navigator.serviceWorker.register('sw.js?v=kill1'); } catch (_) {}
       }
-    });
-  }
+      if (window.caches) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((key) => caches.delete(key)));
+      }
+    } catch (e) {
+      console.warn('cache clear failed', e);
+    }
+  })();
 </script>
 
 <body>
@@ -1598,7 +1590,7 @@ body {
         <input type="password" id="password" dir="ltr" placeholder="كلمة السر" autocomplete="current-password" />
         <div class="forgot-password" onclick="resetPassword()" id="forgotPassText" style="display:none">نسيت كلمة المرور؟</div>
         <button class="btn btn-main" onclick="handleAuth()" id="btnSubmit" style="margin-top:20px;">دخول</button>
-        <p onclick="toggleAuth()" id="toggleTxt" style="cursor:pointer; font-size:14px; margin-top:25px; color:var(--accent); font-weight:600; text-align:center; text-decoration:underline;">ليس لديك حساب؟ سجل الآن</p>
+        <p onclick="window.toggleAuth()" id="toggleTxt" role="button" tabindex="0" style="cursor:pointer; font-size:14px; margin-top:25px; color:var(--accent); font-weight:600; text-align:center; text-decoration:underline;">ليس لديك حساب؟ سجل الآن</p>
         <div class="legal-links">
           <a href="privacy.html" id="privacyLink">سياسة الخصوصية</a>
           <span>·</span>
@@ -2317,7 +2309,7 @@ page: 'Page',
       btnLogin:'Connexion',
       btnSignup:'S\'inscrire',
       toggleL:'Déjà inscrit? Connectez-vous',
-      toggleS:'Créer un compte',
+      toggleS:'Pas de compte ? Inscrivez-vous',
       logout:'Quitter',
       patron:'Patron',
       worker:'Employé',
@@ -2488,7 +2480,7 @@ page: 'Page',
       btnLogin:'Login',
       btnSignup:'Register',
       toggleL:'Have account? Login',
-      toggleS:'Create account',
+      toggleS:'No account? Sign up now',
       logout:'Logout',
       patron:'Employer',
       worker:'Job Seeker',
@@ -3492,10 +3484,22 @@ function applyLanguage(lang) {
 window.applyLanguage = applyLanguage;
 
   function toggleAuth() {
-    isLogin = !isLogin;
-    document.getElementById('signupOnly').style.display = isLogin ? 'none' : 'block';
-    applyLanguage(document.getElementById('langAuth').value || getLang() || 'ar');
+    try {
+      isLogin = !isLogin;
+      const signupOnly = document.getElementById('signupOnly');
+      if (signupOnly) signupOnly.style.display = isLogin ? 'none' : 'block';
+      const lang = document.getElementById('langAuth')?.value || getLang() || 'ar';
+      if (typeof window.applyLanguage === 'function') {
+        window.applyLanguage(lang);
+      } else {
+        applyLanguage(lang);
+      }
+    } catch (err) {
+      console.error('toggleAuth error', err);
+      alert('Signup toggle error: ' + (err && err.message ? err.message : err));
+    }
   }
+  window.toggleAuth = toggleAuth;
 
   async function resetPassword() {
     if (!useEmailLogin) return;
@@ -4908,6 +4912,19 @@ if (workerIdFromUrl) {
     let saved = 'ar';
     try { saved = localStorage.getItem('chr_lang') || 'ar'; } catch (_) {}
     window.applyLanguage(saved);
+
+    const langAuth = document.getElementById('langAuth');
+    const langDash = document.getElementById('langDash');
+    if (langAuth) {
+      langAuth.onchange = (e) => window.applyLanguage(e.target.value);
+    }
+    if (langDash) {
+      langDash.onchange = (e) => window.applyLanguage(e.target.value);
+    }
+    const toggleTxt = document.getElementById('toggleTxt');
+    if (toggleTxt) {
+      toggleTxt.onclick = () => window.toggleAuth();
+    }
   })();
 </script>
 <audio id="notifSound" preload="auto">
