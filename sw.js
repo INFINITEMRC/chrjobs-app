@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chrjobs-static-v9';
+const CACHE_NAME = 'chrjobs-static-v10';
 const APP_SHELL = [
   './manifest.json',
   './icon-192.png',

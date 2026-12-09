@@ -1228,7 +1228,7 @@ body {
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
   min-height: 100%;
-  direction: rtl;
+  direction: inherit;
 }
 
 /* ===== BOTTOM NAV ===== */
@@ -1429,11 +1429,11 @@ body {
           const keys = await caches.keys();
           await Promise.all(
             keys
-              .filter((key) => key !== 'chrjobs-static-v9')
+              .filter((key) => key !== 'chrjobs-static-v10')
               .map((key) => caches.delete(key))
           );
         }
-        const reg = await navigator.serviceWorker.register('sw.js?v=9');
+        const reg = await navigator.serviceWorker.register('sw.js?v=10');
         await reg.update();
         console.log('Service worker registered');
       } catch (e) {
@@ -1552,11 +1552,10 @@ body {
     <div style="display:flex; justify-content:center; align-items:center; min-height:100vh; padding:15px;">
       <div class="auth-container">
         <div class="lang-badge">
-          <select id="langAuth" onchange="applyLanguage(this.value)">
-            <option value="ar" selected>🇲🇦 AR</option>
-            
-            <option value="fr">🇫🇷 FR</option>
-            <option value="en">🇬🇧 EN</option>
+          <select id="langAuth" onchange="window.applyLanguage(this.value)">
+            <option value="ar" selected>AR</option>
+            <option value="fr">FR</option>
+            <option value="en">EN</option>
           </select>
         </div>
 
@@ -1612,10 +1611,10 @@ body {
   <div id="dashPage" class="page">
     <div class="navbar">
       <div style="display:flex; gap:10px; align-items:center;">
-        <select id="langDash" onchange="applyLanguage(this.value)" style="width:90px; background:white; font-weight:bold; border-radius:30px; padding:8px; margin:0; box-shadow:var(--shadow-sm);">
-          <option value="ar">🇲🇦 AR</option>
-          <option value="fr">🇫🇷 FR</option>
-          <option value="en">🇬🇧 EN</option>
+        <select id="langDash" onchange="window.applyLanguage(this.value)" style="width:90px; background:white; font-weight:bold; border-radius:30px; padding:8px; margin:0; box-shadow:var(--shadow-sm);">
+          <option value="ar">AR</option>
+          <option value="fr">FR</option>
+          <option value="en">EN</option>
         </select>
         <button onclick="toggleDarkMode()" style="background:none; border:none; color:var(--dark); font-size:20px; cursor:pointer;" id="darkModeBtn">
           <i class="fas fa-moon"></i>
@@ -3306,12 +3305,38 @@ function deleteSavedFilter(target, index) {
   loadSavedFilters(target);
 }
 function applyLanguage(lang) {
-  const d = i18n[lang];
+  const normalized = String(lang || 'ar').trim().toLowerCase();
+  const safeLang = (normalized === 'fr' || normalized === 'en') ? normalized : 'ar';
+  const d = i18n[safeLang] || i18n.ar;
+  if (!d) return;
+
+  try {
+    localStorage.setItem('chr_lang', safeLang);
+  } catch (_) {}
+
+  document.documentElement.lang = safeLang;
+  document.documentElement.dir = safeLang === 'ar' ? 'rtl' : 'ltr';
+  document.body && (document.body.dir = document.documentElement.dir);
+
+  // Auth screen first — must update even if later sections fail
+  const btnSubmit = document.getElementById('btnSubmit');
+  if (btnSubmit) btnSubmit.innerText = isLogin ? d.btnLogin : d.btnSignup;
+  const toggleTxt = document.getElementById('toggleTxt');
+  if (toggleTxt) toggleTxt.innerText = isLogin ? d.toggleS : d.toggleL;
+  const password = document.getElementById('password');
+  if (password) password.placeholder = d.passP;
+  const email = document.getElementById('email');
+  if (email) email.placeholder = d.emailP;
+  const authPhone = document.getElementById('authPhone');
+  if (authPhone) authPhone.placeholder = d.phoneP || d.phonePlaceholder;
+  const privacyLink = document.getElementById('privacyLink');
+  if (privacyLink) privacyLink.innerText = d.privacy || 'Privacy';
+  const supportLink = document.getElementById('supportLink');
+  if (supportLink) supportLink.innerText = d.support || 'Support';
+  updateAuthModeUI(d);
+
   const ownerCurrent = readFilters('owner');
   const workerCurrent = readFilters('worker');
-
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
 
   document.querySelectorAll('.prof-list').forEach(select => {
     select.innerHTML = getJobOptions();
@@ -3346,12 +3371,6 @@ function applyLanguage(lang) {
 
   const filtersClose = document.getElementById('filtersListCloseBtn');
   if (filtersClose) filtersClose.innerText = d.closeBtn;
-
-  const privacyLink = document.getElementById('privacyLink');
-  if (privacyLink) privacyLink.innerText = d.privacy || t('privacy');
-
-  const supportLink = document.getElementById('supportLink');
-  if (supportLink) supportLink.innerText = d.support || t('support');
 
   const shareLocBtn = document.getElementById('shareLocBtn');
   if (shareLocBtn) shareLocBtn.title = d.shareLocationTitle || d.loc;
@@ -3419,14 +3438,6 @@ function applyLanguage(lang) {
     if (el) el.innerText = elements[id];
   });
 
-  const email = document.getElementById('email');
-  if (email) email.placeholder = d.emailP;
-
-  const password = document.getElementById('password');
-  if (password) password.placeholder = d.passP;
-
-  updateAuthModeUI(d);
-
   const regName = document.getElementById('regName');
   if (regName) regName.placeholder = d.nameP;
 
@@ -3446,7 +3457,7 @@ function applyLanguage(lang) {
     editGender.innerHTML = `<option value="homme">${d.homme}</option><option value="femme">${d.femme}</option>`;
   }
 
-  const cityOptions = getCurrentCityOptions(lang);
+  const cityOptions = getCurrentCityOptions(safeLang);
   document.querySelectorAll('.city-list').forEach(s => {
     const prev = normalizeCityKey(s.value);
     s.innerHTML = cityOptions;
@@ -3458,14 +3469,14 @@ function applyLanguage(lang) {
     if (prev) s.value = prev;
   });
 
-  fillFilterSelects('owner', d, ownerCurrent, lang);
-  fillFilterSelects('worker', d, workerCurrent, lang);
+  fillFilterSelects('owner', d, ownerCurrent, safeLang);
+  fillFilterSelects('worker', d, workerCurrent, safeLang);
 
   const langAuth = document.getElementById('langAuth');
-  if (langAuth) langAuth.value = lang;
+  if (langAuth) langAuth.value = safeLang;
 
   const langDash = document.getElementById('langDash');
-  if (langDash) langDash.value = lang;
+  if (langDash) langDash.value = safeLang;
 
   if (currentUser) {
     if (currentUser.role === 'owner') {
@@ -3478,6 +3489,7 @@ function applyLanguage(lang) {
     loadInbox();
   }
 }
+window.applyLanguage = applyLanguage;
 
   function toggleAuth() {
     isLogin = !isLogin;
@@ -4892,7 +4904,11 @@ if (workerIdFromUrl) {
   showWorkerProfile(workerIdFromUrl);
 }
 
-  applyLanguage('ar');
+  (function initLanguage() {
+    let saved = 'ar';
+    try { saved = localStorage.getItem('chr_lang') || 'ar'; } catch (_) {}
+    window.applyLanguage(saved);
+  })();
 </script>
 <audio id="notifSound" preload="auto">
   <source src="https://cdn.freesound.org/previews/66/66717_931655-lq.mp3" type="audio/mpeg">
