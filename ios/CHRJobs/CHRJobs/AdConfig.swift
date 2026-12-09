@@ -11,7 +11,7 @@ enum AdConfig {
     /// CHR Interstitial
     static let interstitialUnitID = "ca-app-pub-8380240397159714/8595978764"
 
-    static let startURL = URL(string: "https://chrsd-ca487.web.app/?v=20261209b")!
+    static let startURL = URL(string: "https://chrsd-ca487.web.app/?v=20261209c")!
 
     static let allowedHost = "chrsd-ca487.web.app"
 

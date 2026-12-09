@@ -3352,9 +3352,6 @@ function applyLanguage(lang) {
   const editPhone = document.getElementById('editPhone');
   if (editPhone) editPhone.placeholder = d.phonePlaceholder;
 
-  const authPhone = document.getElementById('authPhone');
-  if (authPhone) authPhone.placeholder = d.phoneP || d.phonePlaceholder;
-
   const annProfCustom = document.getElementById('annProfCustom');
   if (annProfCustom) annProfCustom.placeholder = d.customJobPlaceholder;
 
@@ -4676,7 +4673,7 @@ function notifyInApp(title, body, type = 'info') {
   function shareLocation() {
     navigator.geolocation.getCurrentPosition(pos => {
       openMapsChooser(pos.coords.latitude, pos.coords.longitude, 'share');
-    }, () => showToast(t('gpsError'));
+    }, () => showToast(t('gpsError')));
   }
 
 function closeChat() {
