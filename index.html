@@ -2065,6 +2065,7 @@ let workersPage = {
     MA: { ar: 'المغرب', fr: 'Maroc', en: 'Morocco' },
     DZ: { ar: 'الجزائر', fr: 'Algérie', en: 'Algeria' },
     TN: { ar: 'تونس', fr: 'Tunisie', en: 'Tunisia' },
+    EG: { ar: 'مصر', fr: 'Égypte', en: 'Egypt' },
     FR: { ar: 'فرنسا', fr: 'France', en: 'France' }
   };
 
@@ -2084,6 +2085,10 @@ let workersPage = {
       'تونس العاصمة','صفاقس','سوسة','القيروان','بنزرت','قابس','أريانة','المنستير','نابل','المهدية',
       'جندوبة','قفصة','توزر','مدنين','تطاوين','باجة','زغوان','سيدي بوزيد','القصرين'
     ],
+    EG: [
+      'القاهرة','الإسكندرية','الجيزة','شرم الشيخ','الغردقة','الأقصر','أسوان','المنصورة','طنطا','بورسعيد',
+      'السويس','الإسماعيلية','أسيوط','المنيا','دمياط','الفيوم','بني سويف','قنا','سوهاج','الزقازيق'
+    ],
     FR: [
       'باريس','ليون','مارسيليا','نيس','تولوز','بوردو','ليل','نانت','ستراسبورغ','مونبلييه',
       'رن','غرونوبل','روان','ديجون','أنجي'
@@ -2091,10 +2096,19 @@ let workersPage = {
   };
 
   const countryDefaults = {
-    MA: { lat: 33.57, lng: -7.59 },
-    DZ: { lat: 36.75, lng: 3.06 },
-    TN: { lat: 36.81, lng: 10.18 },
-    FR: { lat: 48.86, lng: 2.35 }
+    MA: { lat: 31.8, lng: -7.1, zoom: 6 },
+    DZ: { lat: 28.0, lng: 2.5, zoom: 5 },
+    TN: { lat: 34.0, lng: 9.5, zoom: 7 },
+    EG: { lat: 26.8, lng: 30.8, zoom: 6 },
+    FR: { lat: 46.6, lng: 2.4, zoom: 6 }
+  };
+
+  const countryBounds = {
+    MA: { minLat: 20.5, maxLat: 36.2, minLng: -17.5, maxLng: -0.5 },
+    DZ: { minLat: 18.5, maxLat: 37.5, minLng: -9.0, maxLng: 12.5 },
+    TN: { minLat: 30.0, maxLat: 37.8, minLng: 7.0, maxLng: 12.0 },
+    EG: { minLat: 21.5, maxLat: 32.0, minLng: 24.5, maxLng: 37.2 },
+    FR: { minLat: 41.0, maxLat: 51.5, minLng: -5.5, maxLng: 10.0 }
   };
 
   const allCityKeys = Object.keys(citiesByCountry).flatMap((code) => citiesByCountry[code]);
@@ -3114,6 +3128,26 @@ async function uploadImageToCloudinary(file) {
     'طرفاية': 'Tarfaya',
     'إفران': 'Ifrane',
     'وزان': 'Ouazzane',
+    'القاهرة': 'Le Caire',
+    'الإسكندرية': 'Alexandrie',
+    'الجيزة': 'Gizeh',
+    'شرم الشيخ': 'Charm el-Cheikh',
+    'الغردقة': 'Hurghada',
+    'الأقصر': 'Louxor',
+    'أسوان': 'Assouan',
+    'المنصورة': 'Mansourah',
+    'طنطا': 'Tanta',
+    'بورسعيد': 'Port-Saïd',
+    'السويس': 'Suez',
+    'الإسماعيلية': 'Ismaïlia',
+    'أسيوط': 'Assiout',
+    'المنيا': 'Minya',
+    'دمياط': 'Damiette',
+    'الفيوم': 'Fayoum',
+    'بني سويف': 'Beni Suef',
+    'قنا': 'Qena',
+    'سوهاج': 'Sohag',
+    'الزقازيق': 'Zagazig',
     'الجزائر العاصمة': 'Alger',
     'وهران': 'Oran',
     'قسنطينة': 'Constantine',
@@ -3221,6 +3255,26 @@ async function uploadImageToCloudinary(file) {
     'طرفاية': 'Tarfaya',
     'إفران': 'Ifrane',
     'وزان': 'Ouazzane',
+    'القاهرة': 'Cairo',
+    'الإسكندرية': 'Alexandria',
+    'الجيزة': 'Giza',
+    'شرم الشيخ': 'Sharm El Sheikh',
+    'الغردقة': 'Hurghada',
+    'الأقصر': 'Luxor',
+    'أسوان': 'Aswan',
+    'المنصورة': 'Mansoura',
+    'طنطا': 'Tanta',
+    'بورسعيد': 'Port Said',
+    'السويس': 'Suez',
+    'الإسماعيلية': 'Ismailia',
+    'أسيوط': 'Asyut',
+    'المنيا': 'Minya',
+    'دمياط': 'Damietta',
+    'الفيوم': 'Faiyum',
+    'بني سويف': 'Beni Suef',
+    'قنا': 'Qena',
+    'سوهاج': 'Sohag',
+    'الزقازيق': 'Zagazig',
     'الجزائر العاصمة': 'Algiers',
     'وهران': 'Oran',
     'قسنطينة': 'Constantine',
@@ -3339,6 +3393,39 @@ async function uploadImageToCloudinary(file) {
   }).join('');
  }
 
+ function resolveCountryCode(userOrCode) {
+  if (!userOrCode) return 'MA';
+  if (typeof userOrCode === 'string') {
+    return countryNames[userOrCode] ? userOrCode : 'MA';
+  }
+  const direct = userOrCode.country;
+  if (direct && countryNames[direct]) return direct;
+  const fromCity = cityCountryIndex[normalizeCityKey(userOrCode.city || '')];
+  return fromCity && countryNames[fromCity] ? fromCity : 'MA';
+ }
+
+ function getUserCountryCode() {
+  return resolveCountryCode(currentUser);
+ }
+
+ function getCountryMapView(code) {
+  const c = resolveCountryCode(code);
+  return countryDefaults[c] || countryDefaults.MA;
+ }
+
+ function isCoordInCountry(lat, lng, code) {
+  const box = countryBounds[resolveCountryCode(code)];
+  if (!box || lat == null || lng == null) return false;
+  return lat >= box.minLat && lat <= box.maxLat && lng >= box.minLng && lng <= box.maxLng;
+ }
+
+ function resolveEntityCountry(entity) {
+  if (!entity) return 'MA';
+  if (entity.country && countryNames[entity.country]) return entity.country;
+  const fromCity = cityCountryIndex[normalizeCityKey(entity.city || '')];
+  return fromCity && countryNames[fromCity] ? fromCity : 'MA';
+ }
+
  function getCurrentCityOptions(lang, countryCode) {
   const labels = cityNames[lang] || cityNames.ar;
   const list = (countryCode && citiesByCountry[countryCode])
@@ -3397,7 +3484,7 @@ function toggleCustomAnnProf() {
     const genderEl = document.getElementById(`${target}GenderFilter`);
     const distanceEl = document.getElementById(`${target}DistanceFilter`);
 
-    if (cityEl) cityEl.innerHTML = `<option value="">${d.allC}</option>` + getCurrentCityOptions(lang);
+    if (cityEl) cityEl.innerHTML = `<option value="">${d.allC}</option>` + getCurrentCityOptions(lang, getUserCountryCode());
     if (profEl) profEl.innerHTML = `<option value="">${d.allP}</option>` + getJobOptions();
     if (genderEl) genderEl.innerHTML = `<option value="">${d.allGenders}</option><option value="homme">👨 ${d.male}</option><option value="femme">👩 ${d.female}</option>`;
     if (distanceEl) distanceEl.innerHTML = `<option value="">${d.allDistances}</option><option value="5">${d.dist5}</option><option value="10">${d.dist10}</option><option value="20">${d.dist20}</option><option value="50">${d.dist50}</option>`;
@@ -3645,6 +3732,7 @@ function applyLanguage(lang) {
     let countryCode = null;
     if (s.id === 'regCity') countryCode = regCountry?.value || 'MA';
     else if (s.id === 'editCity') countryCode = editCountry?.value || (currentUser && currentUser.country) || 'MA';
+    else if (currentUser) countryCode = getUserCountryCode();
     s.innerHTML = getCurrentCityOptions(safeLang, countryCode);
     if (prev) s.value = prev;
   });
@@ -3961,27 +4049,38 @@ function switchOwnerTab(tab) {
   }
 
   async function initOwnerMap() {
+  const country = getUserCountryCode();
+  const view = getCountryMapView(country);
+
   if (!ownerMap) {
-    ownerMap = L.map('mapOwner').setView([33.5, -7.5], 6);
+    ownerMap = L.map('mapOwner').setView([view.lat, view.lng], view.zoom || 6);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap'
     }).addTo(ownerMap);
+  } else {
+    ownerMap.setView([view.lat, view.lng], view.zoom || 6);
   }
 
   try {
     const pos = await getCurrentPositionAsync();
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
 
-    ownerPos = {
-      lat: pos.coords.latitude,
-      lng: pos.coords.longitude
-    };
-
-    ownerMap.setView([ownerPos.lat, ownerPos.lng], 12);
-    L.marker([ownerPos.lat, ownerPos.lng]).addTo(ownerMap);
+    if (isCoordInCountry(lat, lng, country)) {
+      ownerPos = { lat, lng };
+      ownerMap.setView([lat, lng], 12);
+      L.marker([lat, lng]).addTo(ownerMap);
+    } else {
+      ownerPos = { lat: view.lat, lng: view.lng };
+      ownerMap.setView([view.lat, view.lng], view.zoom || 6);
+    }
 
     loadWorkers('owner');
   } catch (err) {
     console.error('Geolocation error:', err);
+
+    ownerPos = { lat: view.lat, lng: view.lng };
+    ownerMap.setView([view.lat, view.lng], view.zoom || 6);
 
     if (err.code === 1) showToast(t('locPermission'));
     else if (err.code === 2) showToast(t('locUnavailable'));
@@ -3993,22 +4092,39 @@ function switchOwnerTab(tab) {
 }
 
   function initWorkerMap() {
+    const country = getUserCountryCode();
+    const view = getCountryMapView(country);
+
     if (!workerMap) {
-      workerMap = L.map('mapWorker').setView([33.5, -7.5], 6);
+      workerMap = L.map('mapWorker').setView([view.lat, view.lng], view.zoom || 6);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(workerMap);
+    } else {
+      workerMap.setView([view.lat, view.lng], view.zoom || 6);
     }
 
     navigator.geolocation.getCurrentPosition(pos => {
-      workerPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      L.marker([workerPos.lat, workerPos.lng], {
-        icon: L.divIcon({
-          html: '<div style="background:#3498db; border:3px solid white; border-radius:50%; width:24px; height:24px; box-shadow:0 0 15px rgba(0,0,0,0.5);"></div>',
-          className: ''
-        })
-      }).addTo(workerMap);
-      workerMap.setView([workerPos.lat, workerPos.lng], 12);
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+
+      if (isCoordInCountry(lat, lng, country)) {
+        workerPos = { lat, lng };
+        L.marker([lat, lng], {
+          icon: L.divIcon({
+            html: '<div style="background:#3498db; border:3px solid white; border-radius:50%; width:24px; height:24px; box-shadow:0 0 15px rgba(0,0,0,0.5);"></div>',
+            className: ''
+          })
+        }).addTo(workerMap);
+        workerMap.setView([lat, lng], 12);
+      } else {
+        workerPos = { lat: view.lat, lng: view.lng };
+        workerMap.setView([view.lat, view.lng], view.zoom || 6);
+      }
       loadWorkers('worker');
-    }, () => loadWorkers('worker'));
+    }, () => {
+      workerPos = { lat: view.lat, lng: view.lng };
+      workerMap.setView([view.lat, view.lng], view.zoom || 6);
+      loadWorkers('worker');
+    });
   }
 
   function calcDist(lat1, lon1, lat2, lon2) {
@@ -4119,10 +4235,13 @@ async function loadWorkers(target) {
     let totalRating = 0;
     let ratingCount = 0;
 
+    const myCountry = getUserCountryCode();
+
     snap.forEach(doc => {
       const w = doc.data();
 
       if (target === 'worker' && currentUser && w.uid === currentUser.uid) return;
+      if (resolveEntityCountry(w) !== myCountry) return;
 
       const dist = (
         posRef &&
@@ -4628,6 +4747,7 @@ document.getElementById('editModal').style.display = 'flex';
   await db.collection('announcements').add({
     title,
     city,
+    country: getUserCountryCode(),
     profession,
     description,
     ownerId: currentUser.uid,
@@ -4746,11 +4866,20 @@ document.getElementById('editModal').style.display = 'flex';
           return tb - ta;
         });
 
+        const myCountry = getUserCountryCode();
+        let shown = 0;
         docs.forEach(doc => {
           const a = doc.data();
+          if (resolveEntityCountry(a) !== myCountry) return;
+          shown += 1;
           if (ownerBox && currentUser?.role === 'owner') renderAnnouncementCard(a, doc.id, 'announcementsListOwner', true);
           if (workerBox && currentUser?.role === 'worker') renderAnnouncementCard(a, doc.id, 'announcementsListWorker', false);
         });
+        if (!shown) {
+          const emptyHtml = `<div class="empty-state"><i class="fas fa-bullhorn"></i><p>${t('noAnnouncements')}</p></div>`;
+          if (ownerBox && currentUser?.role === 'owner') ownerBox.innerHTML = emptyHtml;
+          if (workerBox && currentUser?.role === 'worker') workerBox.innerHTML = emptyHtml;
+        }
       }, err => {
         console.error('Announcements error:', err);
         const msg = err?.message || t('connectionError');
