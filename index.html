@@ -1536,7 +1536,8 @@ body {
       <select id="editGender"></select>
       <select id="editCountry" onchange="onCountryChange('edit')" aria-label="Country"></select>
       <div id="editCityWrap">
-  <select id="editCity" class="city-list"></select>
+  <select id="editCity" class="city-list" onchange="toggleCustomCity('edit')"></select>
+  <input type="text" id="editCityCustom" style="display:none;" placeholder="" />
 </div>
 
 <div id="editProfWrap">
@@ -1605,7 +1606,8 @@ body {
           <input type="text" id="regName" placeholder="الاسم الكامل" />
           <select id="regGender"></select>
           <select id="regCountry" onchange="onCountryChange('reg')" aria-label="Country"></select>
-          <select id="regCity" class="city-list"></select>
+          <select id="regCity" class="city-list" onchange="toggleCustomCity('reg')"></select>
+          <input type="text" id="regCityCustom" style="display:none;" placeholder="" />
           <select id="regRole" onchange="document.getElementById('workerExtra').style.display=this.value==='worker'?'block':'none'">
             <option value="owner" id="optOwner">صاحب عمل</option>
             <option value="worker" id="optWorker">باحث عن عمل</option>
@@ -1711,7 +1713,8 @@ body {
           <h3 id="announceFormTitle" style="margin-bottom:15px; font-weight:900;">📢 أضف إعلان توظيف</h3>
           <input type="text" id="annTitle" placeholder="عنوان الإعلان" />
           <select id="annCountry" onchange="onAnnCountryChange()" aria-label="Country"></select>
-          <select id="annCity" class="city-list"></select>
+          <select id="annCity" class="city-list" onchange="toggleCustomCity('ann')"></select>
+          <input type="text" id="annCityCustom" style="display:none;" placeholder="" />
           <select id="annProf" class="prof-list" onchange="toggleCustomAnnProf()"></select>
 <input
   type="text"
@@ -2286,6 +2289,7 @@ page: 'صفحة',
       city:'المدينة',
       country:'الدولة',
       selectCountry:'اختر الدولة',
+      selectCity:'اختر أو اكتب المدينة',
       allCountries:'جميع الدول',
       experience:'سنوات الخبرة',
       languages:'اللغات',
@@ -2407,6 +2411,8 @@ other: 'أخرى',
 rateConfirmTitle:'تأكيد التقييم',
 phonePlaceholder: 'رقم الهاتف',
 customJobPlaceholder: 'كتب المهنة',
+customCityPlaceholder: 'كتب اسم المدينة',
+otherCity: 'مدينة أخرى',
 filtersListTitle: 'الفلاتر المحفوظة',
 editBtn: 'تعديل',
 editBtnText: 'تعديل',
@@ -2480,6 +2486,7 @@ page: 'Page',
       city:'Ville',
       country:'Pays',
       selectCountry:'Choisir le pays',
+      selectCity:'Choisis ou écris ta ville',
       allCountries:'Tous les pays',
       experience:'Années d\'expérience',
       languages:'Langues',
@@ -2595,6 +2602,8 @@ ratingSubmitted:'Évaluation envoyée',
 other: 'Autre',
 phonePlaceholder: 'Numéro de téléphone',
 customJobPlaceholder: 'Écris le métier',
+customCityPlaceholder: 'Écris ta ville',
+otherCity: 'Autre ville',
 filtersListTitle: 'Filtres enregistrés',
 closeBtn: 'Fermer',
 editBtnText: 'modifier',
@@ -2666,6 +2675,7 @@ page: 'Page',
       city:'City',
       country:'Country',
       selectCountry:'Select country',
+      selectCity:'Select or type your city',
       allCountries:'All countries',
       experience:'Years of experience',
       languages:'Languages',
@@ -2781,6 +2791,8 @@ ratingSubmitted:'Rating submitted',
 other: 'Other',
 phonePlaceholder: 'Phone number',
 customJobPlaceholder: 'Type the job',
+customCityPlaceholder: 'Type your city',
+otherCity: 'Other city',
 filtersListTitle: 'Saved filters',
 closeBtn: 'Close',
 editBtnText: 'Edit',
@@ -3300,18 +3312,72 @@ async function uploadImageToCloudinary(file) {
   return fromCity && countryNames[fromCity] ? fromCity : 'MA';
  }
 
- function getCurrentCityOptions(lang, countryCode) {
+ function getCurrentCityOptions(lang, countryCode, includeOther = true) {
   const labels = cityNames[lang] || cityNames.ar;
+  const d = (typeof i18n !== 'undefined' && i18n[lang]) || {};
   const list = (countryCode && citiesByCountry[countryCode])
     ? citiesByCountry[countryCode].slice()
     : allCityKeys.slice();
   const locale = lang === 'ar' ? 'ar' : (lang === 'en' ? 'en' : 'fr');
   list.sort((a, b) => String(labels[a] || a).localeCompare(String(labels[b] || b), locale));
-  return list.map((c) => {
+  const options = list.map((c) => {
     const translated = labels[c] || c;
     return `<option value="${c}">${translated}</option>`;
   }).join('');
+  if (!includeOther) return options;
+  return options + `<option value="other">${d.otherCity || d.other || 'Other city'}</option>`;
 }
+
+ function toggleCustomCity(prefix) {
+  const select = document.getElementById(prefix + 'City');
+  const input = document.getElementById(prefix + 'CityCustom');
+  if (!select || !input) return;
+  if (select.value === 'other') {
+    input.style.display = 'block';
+    input.focus();
+  } else {
+    input.style.display = 'none';
+    input.value = '';
+  }
+ }
+ window.toggleCustomCity = toggleCustomCity;
+
+ function getSelectedCity(prefix) {
+  const select = document.getElementById(prefix + 'City');
+  const input = document.getElementById(prefix + 'CityCustom');
+  if (!select) return '';
+  if (select.value === 'other') {
+    return (input?.value || '').trim();
+  }
+  return select.value || '';
+ }
+
+ function setCitySelectValue(prefix, cityValue) {
+  const select = document.getElementById(prefix + 'City');
+  const input = document.getElementById(prefix + 'CityCustom');
+  if (!select) return;
+  const key = normalizeCityKey(cityValue || '');
+  const hasOption = key && [...select.options].some((o) => o.value === key);
+  if (hasOption) {
+    select.value = key;
+    if (input) {
+      input.style.display = 'none';
+      input.value = '';
+    }
+  } else if (cityValue) {
+    select.value = 'other';
+    if (input) {
+      input.style.display = 'block';
+      input.value = cityValue;
+    }
+  } else {
+    select.value = select.options[0]?.value || '';
+    if (input) {
+      input.style.display = 'none';
+      input.value = '';
+    }
+  }
+ }
 
  function getExperienceOptions(lang = getLang()) {
   const d = (typeof i18n !== 'undefined' && i18n[lang]) || {};
@@ -3343,12 +3409,19 @@ async function uploadImageToCloudinary(file) {
  function onCountryChange(prefix) {
   const countryEl = document.getElementById(prefix + 'Country');
   const cityEl = document.getElementById(prefix + 'City');
+  const customEl = document.getElementById(prefix + 'CityCustom');
   if (!countryEl) return;
   const country = countryEl.value || '';
   if (cityEl && country) {
+    const prevCustom = customEl?.value || '';
     const prev = cityEl.value;
-    cityEl.innerHTML = getCurrentCityOptions(getLang(), country);
-    if ([...cityEl.options].some((o) => o.value === prev)) cityEl.value = prev;
+    cityEl.innerHTML = getCurrentCityOptions(getLang(), country, true);
+    if (prev === 'other' || (prevCustom && ![...cityEl.options].some((o) => o.value === prev))) {
+      setCitySelectValue(prefix, prevCustom || (prev !== 'other' ? prev : ''));
+    } else if ([...cityEl.options].some((o) => o.value === prev)) {
+      cityEl.value = prev;
+      toggleCustomCity(prefix);
+    }
   }
   if (prefix === 'reg') updatePhoneDialUI(country || 'MA');
  }
@@ -3362,7 +3435,7 @@ async function uploadImageToCloudinary(file) {
   const d = i18n[lang] || i18n.ar;
   const country = countryEl?.value || getUserCountryCode();
   if (cityEl) {
-    cityEl.innerHTML = `<option value="">${d.allC}</option>` + getCurrentCityOptions(lang, country || null);
+    cityEl.innerHTML = `<option value="">${d.allC}</option>` + getCurrentCityOptions(lang, country || null, false);
     cityEl.value = '';
   }
   loadWorkers(target);
@@ -3373,10 +3446,17 @@ async function uploadImageToCloudinary(file) {
  function onAnnCountryChange() {
   const country = document.getElementById('annCountry')?.value || getUserCountryCode();
   const cityEl = document.getElementById('annCity');
+  const custom = document.getElementById('annCityCustom');
+  const prevCustom = custom?.value || '';
+  const prev = cityEl?.value;
   if (cityEl) {
-    const prev = cityEl.value;
-    cityEl.innerHTML = getCurrentCityOptions(getLang(), country);
-    if ([...cityEl.options].some((o) => o.value === prev)) cityEl.value = prev;
+    cityEl.innerHTML = getCurrentCityOptions(getLang(), country, true);
+    if (prev === 'other' || (prevCustom && ![...cityEl.options].some((o) => o.value === prev))) {
+      setCitySelectValue('ann', prevCustom || prev);
+    } else if ([...cityEl.options].some((o) => o.value === prev)) {
+      cityEl.value = prev;
+      toggleCustomCity('ann');
+    }
   }
  }
  window.onAnnCountryChange = onAnnCountryChange;
@@ -3422,7 +3502,7 @@ function toggleCustomAnnProf() {
       countryEl.innerHTML = `<option value="">${d.allCountries || 'All'}</option>` + getCountryOptions(lang, false);
       countryEl.value = selectedCountry && countryNames[selectedCountry] ? selectedCountry : '';
     }
-    if (cityEl) cityEl.innerHTML = `<option value="">${d.allC}</option>` + getCurrentCityOptions(lang, selectedCountry || null);
+    if (cityEl) cityEl.innerHTML = `<option value="">${d.allC}</option>` + getCurrentCityOptions(lang, selectedCountry || null, false);
     if (profEl) profEl.innerHTML = `<option value="">${d.allP}</option>` + getJobOptions();
     if (genderEl) genderEl.innerHTML = `<option value="">${d.allGenders}</option><option value="homme">👨 ${d.male}</option><option value="femme">👩 ${d.female}</option>`;
     if (distanceEl) distanceEl.innerHTML = `<option value="">${d.allDistances}</option><option value="5">${d.dist5}</option><option value="10">${d.dist10}</option><option value="20">${d.dist20}</option><option value="50">${d.dist50}</option>`;
@@ -3559,6 +3639,10 @@ function applyLanguage(lang) {
 
   const annProfCustom = document.getElementById('annProfCustom');
   if (annProfCustom) annProfCustom.placeholder = d.customJobPlaceholder;
+  ['regCityCustom', 'editCityCustom', 'annCityCustom'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.placeholder = d.customCityPlaceholder || d.otherCity || '';
+  });
 
   const filtersTitle = document.getElementById('filtersListTitle');
   if (filtersTitle) filtersTitle.innerText = d.filtersListTitle;
@@ -3697,14 +3781,22 @@ function applyLanguage(lang) {
   updatePhoneDialUI(regCountry?.value || getUserCountryCode() || 'MA');
 
   document.querySelectorAll('.city-list').forEach(s => {
-    const prev = normalizeCityKey(s.value);
+    const prefix = s.id === 'regCity' ? 'reg' : (s.id === 'editCity' ? 'edit' : (s.id === 'annCity' ? 'ann' : ''));
+    const customEl = prefix ? document.getElementById(prefix + 'CityCustom') : null;
+    const prevCustom = customEl?.value || '';
+    const prev = s.value === 'other' ? 'other' : normalizeCityKey(s.value);
     let countryCode = null;
-    if (s.id === 'regCity') countryCode = regCountry?.value || 'MA';
-    else if (s.id === 'editCity') countryCode = editCountry?.value || (currentUser && currentUser.country) || 'MA';
-    else if (s.id === 'annCity') countryCode = annCountry?.value || getUserCountryCode();
+    let withOther = false;
+    if (s.id === 'regCity') { countryCode = regCountry?.value || 'MA'; withOther = true; }
+    else if (s.id === 'editCity') { countryCode = editCountry?.value || (currentUser && currentUser.country) || 'MA'; withOther = true; }
+    else if (s.id === 'annCity') { countryCode = annCountry?.value || getUserCountryCode(); withOther = true; }
     else if (currentUser) countryCode = getUserCountryCode();
-    s.innerHTML = getCurrentCityOptions(safeLang, countryCode);
-    if (prev) s.value = prev;
+    s.innerHTML = getCurrentCityOptions(safeLang, countryCode, withOther);
+    if (prefix && (prev === 'other' || prevCustom)) {
+      setCitySelectValue(prefix, prev === 'other' ? prevCustom : prev);
+    } else if (prev && prev !== 'other') {
+      s.value = prev;
+    }
   });
   document.querySelectorAll('.prof-list').forEach(s => {
     const prev = s.value;
@@ -3851,7 +3943,8 @@ async function initAuthPersistence() {
 
       };
 
-      data.city = document.getElementById('regCity')?.value || '';
+      data.city = getSelectedCity('reg');
+      if (!data.city) return showToast(t('selectCity') || t('fillAllFields'));
       data.lat = defaults.lat;
       data.lng = defaults.lng;
 
@@ -4708,7 +4801,7 @@ function openEdit() {
   const extrasWrap = document.getElementById('editExtrasWrap');
   if (cityWrap) cityWrap.style.display = 'block';
   onCountryChange('edit');
-  document.getElementById('editCity').value = normalizeCityKey(currentUser.city || '');
+  setCitySelectValue('edit', currentUser.city || '');
 
   if (currentUser.role === 'worker') {
     if (profWrap) profWrap.style.display = 'block';
@@ -4747,9 +4840,10 @@ document.getElementById('editModal').style.display = 'flex';
       gender: document.getElementById('editGender').value,
       phone: document.getElementById('editPhone').value.trim(),
       country: document.getElementById('editCountry')?.value || currentUser.country || 'MA',
-      city: document.getElementById('editCity').value,
+      city: getSelectedCity('edit'),
       photoUrl
     };
+    if (!data.city) return showToast(t('selectCity') || t('fillAllFields'));
 
     if (currentUser.role === 'worker') {
       data.profession = document.getElementById('editProf').value;
@@ -4780,7 +4874,7 @@ document.getElementById('editModal').style.display = 'flex';
   if (!currentUser || currentUser.role !== 'owner') return;
 
   const title = document.getElementById('annTitle').value.trim();
-  const city = document.getElementById('annCity').value;
+  const city = getSelectedCity('ann');
 
   const professionSelect = document.getElementById('annProf').value;
   const professionCustom = document.getElementById('annProfCustom').value.trim();
@@ -4810,6 +4904,11 @@ document.getElementById('editModal').style.display = 'flex';
   document.getElementById('annDesc').value = '';
   document.getElementById('annProfCustom').value = '';
   document.getElementById('annProfCustom').style.display = 'none';
+  const annCityCustom = document.getElementById('annCityCustom');
+  if (annCityCustom) {
+    annCityCustom.value = '';
+    annCityCustom.style.display = 'none';
+  }
 
   showToast(t('announcementPublished'));
   loadAnnouncements();
