@@ -5,6 +5,7 @@ import UIKit
 @MainActor
 final class AdManager: NSObject, ObservableObject {
     @Published var bannerView: BannerView?
+    @Published var bannerHeight: CGFloat = 50
     @Published private(set) var interstitialReady = false
 
     private var interstitialAd: InterstitialAd?
@@ -18,7 +19,10 @@ final class AdManager: NSObject, ObservableObject {
         let banner = BannerView(adSize: adSize)
         banner.adUnitID = AdConfig.bannerUnitID
         banner.rootViewController = topViewController()
+        banner.delegate = self
         banner.load(Request())
+
+        bannerHeight = max(adSize.size.height, 50)
         bannerView = banner
     }
 
@@ -27,9 +31,9 @@ final class AdManager: NSObject, ObservableObject {
         if let scene = scenes.first {
             let windowWidth = scene.windows.first(where: \.isKeyWindow)?.bounds.width
                 ?? scene.coordinateSpace.bounds.width
-            if windowWidth >= 32 { return windowWidth }
+            if windowWidth >= 32 { return windowWidth - 20 }
         }
-        return UIScreen.main.bounds.width
+        return max(UIScreen.main.bounds.width - 20, 32)
     }
 
     func loadInterstitial() {
@@ -75,6 +79,24 @@ final class AdManager: NSObject, ObservableObject {
             top = presented
         }
         return top
+    }
+}
+
+extension AdManager: BannerViewDelegate {
+    nonisolated func bannerViewDidReceiveAd(_ bannerView: BannerView) {
+        Task { @MainActor in
+            let h = bannerView.adSize.size.height
+            self.bannerHeight = h > 0 ? h : 50
+            // Re-publish so SwiftUI refreshes the banner slot
+            self.bannerView = bannerView
+            print("Banner ad loaded, height=\(self.bannerHeight)")
+        }
+    }
+
+    nonisolated func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
+        Task { @MainActor in
+            print("Banner failed: \(error.localizedDescription)")
+        }
     }
 }
 

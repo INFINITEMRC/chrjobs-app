@@ -11,24 +11,30 @@ struct ContentView: View {
             }
 
             if let banner = adManager.bannerView {
-                let height = banner.adSize.size.height
                 VStack(spacing: 0) {
+                    // Spacer lifts the ad a bit above the very bottom
+                    Color.clear.frame(height: 8)
+
                     BannerAdView(banner: banner)
                         .frame(maxWidth: .infinity)
-                        .frame(height: height > 0 ? height : 50)
+                        .frame(height: max(adManager.bannerHeight, 50))
                         .background(Color(.systemBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .shadow(color: Color.black.opacity(0.10), radius: 8, x: 0, y: -2)
-                        .padding(.horizontal, 10)
-                        .padding(.top, 10)
-                        .padding(.bottom, 8)
+
+                    Color.clear.frame(height: 6)
                 }
                 .frame(maxWidth: .infinity)
-                .background(Color(.secondarySystemBackground).opacity(0.55))
+                .background(Color(.systemBackground))
             }
         }
         .background(Color.white)
-        // Do not ignore bottom safe area — keeps ads above the home indicator
+        .onAppear {
+            // Retry once if banner was missed at launch
+            if adManager.bannerView == nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    adManager.loadBanner()
+                }
+            }
+        }
     }
 }
 
