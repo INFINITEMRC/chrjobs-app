@@ -172,7 +172,6 @@ workflows:
         PACKAGE_NAME: "com.chrjobs.jobs"
         GOOGLE_PLAY_TRACK: "internal"
       java: 17
-      android_sdk: true
     scripts:
       - name: Set up local.properties
         script: |
