@@ -1986,17 +1986,83 @@ document.getElementById('confirmOkBtn').addEventListener('click', async () => {
   let useEmailLogin = false;
   const PHONE_AUTH_DOMAIN = 'phone.chrjobs.local';
 
-  function normalizeMoroccoPhone(input) {
+  // ITU dial codes for supported countries (no +)
+  const countryDialCodes = {
+    MA: '212', DZ: '213', TN: '216', EG: '20', LY: '218', MR: '222', SD: '249',
+    SA: '966', AE: '971', QA: '974', KW: '965', BH: '973', OM: '968', IQ: '964',
+    JO: '962', LB: '961', SY: '963', YE: '967', PS: '970', IR: '98', TR: '90', IL: '972',
+    FR: '33', ES: '34', PT: '351', IT: '39', DE: '49', BE: '32', NL: '31', GB: '44',
+    IE: '353', CH: '41', AT: '43', SE: '46', NO: '47', DK: '45', FI: '358', PL: '48',
+    CZ: '420', RO: '40', GR: '30', HU: '36', BG: '359', HR: '385', RS: '381', UA: '380',
+    RU: '7', BY: '375', SK: '421', SI: '386', EE: '372', LV: '371', LT: '370', AL: '355',
+    BA: '387', ME: '382', MT: '356', CY: '357', IS: '354', LU: '352', MC: '377',
+    US: '1', CA: '1', MX: '52', BR: '55', AR: '54', CL: '56', CO: '57', PE: '51',
+    VE: '58', EC: '593', UY: '598', CR: '506', PA: '507', DO: '1', CU: '53', JM: '1',
+    NG: '234', ZA: '27', KE: '254', GH: '233', SN: '221', CI: '225', CM: '237', ET: '251',
+    TZ: '255', UG: '256', RW: '250', AO: '244', MZ: '258', MG: '261', MU: '230',
+    CN: '86', JP: '81', KR: '82', IN: '91', PK: '92', BD: '880', ID: '62', MY: '60',
+    SG: '65', TH: '66', VN: '84', PH: '63', LK: '94', NP: '977', KH: '855', MM: '95',
+    MN: '976', AF: '93', KZ: '7', UZ: '998', GE: '995', AZ: '994', AM: '374',
+    AU: '61', NZ: '64', FJ: '679', HK: '852', TW: '886', MV: '960',
+    RE: '262', GP: '590', MQ: '596', GF: '594'
+  };
+
+  function getDialCode(countryCode) {
+    return countryDialCodes[countryCode] || '';
+  }
+
+  function normalizePhoneForCountry(input, countryCode) {
     if (!input) return null;
     let digits = String(input).replace(/[^\d]/g, '');
-    if (digits.startsWith('00212')) digits = digits.slice(2);
-    if (digits.startsWith('0') && digits.length === 10) {
-      digits = '212' + digits.slice(1);
-    } else if (digits.length === 9 && /^[67]/.test(digits)) {
-      digits = '212' + digits;
+    if (!digits) return null;
+    if (digits.startsWith('00')) digits = digits.slice(2);
+
+    const dial = getDialCode(countryCode);
+    if (!dial) return null;
+
+    // Already in international form for this country
+    if (digits.startsWith(dial)) {
+      const national = digits.slice(dial.length).replace(/^0+/, '');
+      if (national.length < 6 || national.length > 12) return null;
+      return dial + national;
     }
-    if (!/^212[67]\d{8}$/.test(digits)) return null;
-    return digits;
+
+    // Local form: drop trunk 0 then prefix dial code
+    let national = digits.replace(/^0+/, '');
+    if (national.length < 6 || national.length > 12) return null;
+
+    // Morocco keep old strict mobile rule for quality
+    if (countryCode === 'MA') {
+      if (!/^[67]\d{8}$/.test(national)) return null;
+    }
+
+    return dial + national;
+  }
+
+  function normalizePhoneInternational(input) {
+    if (!input) return null;
+    let digits = String(input).replace(/[^\d]/g, '');
+    if (!digits) return null;
+    if (digits.startsWith('00')) digits = digits.slice(2);
+
+    // Prefer longest matching dial code
+    const dials = Object.values(countryDialCodes)
+      .filter(Boolean)
+      .sort((a, b) => b.length - a.length);
+    for (const dial of dials) {
+      if (digits.startsWith(dial)) {
+        const national = digits.slice(dial.length).replace(/^0+/, '');
+        if (national.length >= 6 && national.length <= 12) return dial + national;
+      }
+    }
+
+    // Backward-compatible Morocco local login
+    return normalizePhoneForCountry(digits, 'MA');
+  }
+
+  // Back-compat alias
+  function normalizeMoroccoPhone(input) {
+    return normalizePhoneForCountry(input, 'MA');
   }
 
   function phoneToAuthEmail(normalizedPhone) {
@@ -2812,18 +2878,19 @@ function showToast(message, duration = 3000, type = 'default') {
 
   function formatWaPhone(phone) {
   if (!phone) return '';
-
   let p = String(phone).replace(/\D/g, '');
+  if (!p) return '';
+  if (p.startsWith('00')) p = p.slice(2);
 
-  if (p.startsWith('0')) {
-    return '212' + p.substring(1);
+  // Already international for a known country
+  const dials = Object.values(countryDialCodes).filter(Boolean).sort((a, b) => b.length - a.length);
+  for (const dial of dials) {
+    if (p.startsWith(dial) && p.length > dial.length + 5) return p;
   }
 
-  if (!p.startsWith('212')) {
-    return '212' + p;
-  }
-
-  return p;
+  const country = (currentUser && currentUser.country) || 'MA';
+  const normalized = normalizePhoneForCountry(p, country);
+  return normalized || p;
 }
 function getCurrentPositionAsync(options = {}) {
   return new Promise((resolve, reject) => {
@@ -3168,11 +3235,21 @@ async function uploadImageToCloudinary(file) {
  function onCountryChange(prefix) {
   const countryEl = document.getElementById(prefix + 'Country');
   const cityEl = document.getElementById(prefix + 'City');
-  if (!countryEl || !cityEl) return;
-  const country = countryEl.value || 'MA';
-  const prev = cityEl.value;
-  cityEl.innerHTML = getCurrentCityOptions(getLang(), country);
-  if ([...cityEl.options].some((o) => o.value === prev)) cityEl.value = prev;
+  if (!countryEl) return;
+  const country = countryEl.value || '';
+  if (cityEl && country) {
+    const prev = cityEl.value;
+    cityEl.innerHTML = getCurrentCityOptions(getLang(), country);
+    if ([...cityEl.options].some((o) => o.value === prev)) cityEl.value = prev;
+  }
+  if (prefix === 'reg') {
+    const phoneEl = document.getElementById('authPhone');
+    const dial = getDialCode(country);
+    if (phoneEl && dial) {
+      const base = (typeof t === 'function' ? t('phoneP') : '') || 'Phone';
+      phoneEl.placeholder = base + ' (+' + dial + ')';
+    }
+  }
  }
  window.onCountryChange = onCountryChange;
 
@@ -3536,18 +3613,33 @@ async function initAuthPersistence() {
   } else {
     const phoneInput = document.getElementById('authPhone').value.trim();
     if (!phoneInput || !pass) return showToast(t('fillAllFields'));
-    normalizedPhone = normalizeMoroccoPhone(phoneInput);
-    if (!normalizedPhone) return showToast(t('invalidPhone'));
-    email = phoneToAuthEmail(normalizedPhone);
   }
 
   try {
     if (isLogin) {
+      if (!useEmailLogin) {
+        const phoneInput = document.getElementById('authPhone').value.trim();
+        normalizedPhone = normalizePhoneInternational(phoneInput);
+        if (!normalizedPhone) return showToast(t('invalidPhone'));
+        email = phoneToAuthEmail(normalizedPhone);
+      }
       await auth.signInWithEmailAndPassword(email, pass);
       showToast(t('loginSuccess'));
     } else {
       const name = document.getElementById('regName').value.trim();
       if (!name) return showToast(t('enterName'));
+
+      const country = document.getElementById('regCountry')?.value || '';
+      if (!country || !countryNames[country]) {
+        return showToast(t('selectCountry') || t('fillAllFields'));
+      }
+
+      if (!useEmailLogin) {
+        const phoneInput = document.getElementById('authPhone').value.trim();
+        normalizedPhone = normalizePhoneForCountry(phoneInput, country);
+        if (!normalizedPhone) return showToast(t('invalidPhone'));
+        email = phoneToAuthEmail(normalizedPhone);
+      }
 
       const role = document.getElementById('regRole').value;
       const photoFile = document.getElementById('regPhoto')?.files?.[0] || null;
@@ -3563,10 +3655,6 @@ async function initAuthPersistence() {
 
       const res = await auth.createUserWithEmailAndPassword(email, pass);
 
-      const country = document.getElementById('regCountry')?.value || '';
-      if (!country || !countryNames[country]) {
-        return showToast(t('selectCountry') || t('fillAllFields'));
-      }
       const defaults = countryDefaults[country] || countryDefaults.MA;
       const data = {
         uid: res.user.uid,
