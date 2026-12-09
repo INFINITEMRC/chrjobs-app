@@ -2177,6 +2177,7 @@ page: 'صفحة',
       phoneP:'رقم الهاتف',
       city:'المدينة',
       country:'الدولة',
+      selectCountry:'اختر الدولة',
       job:'المهنة',
       phone:'الهاتف',
       authMethodPhone:'الهاتف',
@@ -2357,6 +2358,7 @@ page: 'Page',
       phoneP:'Numéro de téléphone',
       city:'Ville',
       country:'Pays',
+      selectCountry:'Choisir le pays',
       job:'Métier',
       phone:'Téléphone',
       authMethodPhone:'Téléphone',
@@ -2529,6 +2531,7 @@ page: 'Page',
       phoneP:'Phone number',
       city:'City',
       country:'Country',
+      selectCountry:'Select country',
       job:'Job',
       phone:'Phone',
       authMethodPhone:'Phone',
@@ -3102,15 +3105,18 @@ async function uploadImageToCloudinary(file) {
   return entry[lang] || entry.ar || code;
  }
 
- function getCountryOptions(lang = getLang()) {
+ function getCountryOptions(lang = getLang(), includePlaceholder = false) {
   const codes = Object.keys(countryNames);
   const preferred = preferredCountryOrder.filter((code) => countryNames[code]);
   const rest = codes
     .filter((code) => !preferred.includes(code))
     .sort((a, b) => getCountryLabel(a, lang).localeCompare(getCountryLabel(b, lang), lang === 'ar' ? 'ar' : (lang === 'fr' ? 'fr' : 'en')));
-  return preferred.concat(rest).map((code) => {
+  const options = preferred.concat(rest).map((code) => {
     return `<option value="${code}">${getCountryLabel(code, lang)}</option>`;
   }).join('');
+  if (!includePlaceholder) return options;
+  const label = (typeof i18n !== 'undefined' && i18n[lang] && i18n[lang].selectCountry) || 'Select country';
+  return `<option value="">${label}</option>` + options;
  }
 
  function resolveCountryCode(userOrCode) {
@@ -3431,18 +3437,17 @@ function applyLanguage(lang) {
     editGender.innerHTML = `<option value="homme">${d.homme}</option><option value="femme">${d.femme}</option>`;
   }
 
-  const countryOptions = getCountryOptions(safeLang);
   const regCountry = document.getElementById('regCountry');
   const editCountry = document.getElementById('editCountry');
   if (regCountry) {
-    const prevCountry = regCountry.value || 'MA';
-    regCountry.innerHTML = countryOptions;
-    regCountry.value = countryNames[prevCountry] ? prevCountry : 'MA';
+    const prevCountry = regCountry.value || '';
+    regCountry.innerHTML = getCountryOptions(safeLang, true);
+    regCountry.value = countryNames[prevCountry] ? prevCountry : '';
     regCountry.setAttribute('aria-label', d.country || 'Country');
   }
   if (editCountry) {
     const prevCountry = editCountry.value || (currentUser && currentUser.country) || 'MA';
-    editCountry.innerHTML = countryOptions;
+    editCountry.innerHTML = getCountryOptions(safeLang, false);
     editCountry.value = countryNames[prevCountry] ? prevCountry : 'MA';
     editCountry.setAttribute('aria-label', d.country || 'Country');
   }
@@ -3558,7 +3563,10 @@ async function initAuthPersistence() {
 
       const res = await auth.createUserWithEmailAndPassword(email, pass);
 
-      const country = document.getElementById('regCountry')?.value || 'MA';
+      const country = document.getElementById('regCountry')?.value || '';
+      if (!country || !countryNames[country]) {
+        return showToast(t('selectCountry') || t('fillAllFields'));
+      }
       const defaults = countryDefaults[country] || countryDefaults.MA;
       const data = {
         uid: res.user.uid,
@@ -3687,6 +3695,7 @@ watchCurrentUserProfile();
     loadInbox();
   } else {
     currentUser = null;
+    resetAppMaps();
     ChrAds.reset();
     document.getElementById('ownerView').style.display = 'none';
     document.getElementById('workerView').style.display = 'none';
@@ -3768,6 +3777,35 @@ function switchOwnerTab(tab) {
     }
   }
 
+  function focusMapOnUserCountry(mapRef, markerStyle) {
+    const country = getUserCountryCode();
+    const view = getCountryMapView(country);
+    const zoom = view.zoom || 6;
+
+    // Always show the country chosen on the account (Egypt was only an example)
+    mapRef.setView([view.lat, view.lng], zoom);
+    return { country, view, zoom, markerStyle };
+  }
+
+  function resetAppMaps() {
+    try {
+      if (ownerMap) {
+        ownerMap.remove();
+        ownerMap = null;
+      }
+    } catch (_) {}
+    try {
+      if (workerMap) {
+        workerMap.remove();
+        workerMap = null;
+      }
+    } catch (_) {}
+    ownerMarkers = [];
+    workerMarkers = [];
+    ownerPos = null;
+    workerPos = null;
+  }
+
   async function initOwnerMap() {
   const country = getUserCountryCode();
   const view = getCountryMapView(country);
@@ -3777,30 +3815,25 @@ function switchOwnerTab(tab) {
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap'
     }).addTo(ownerMap);
-  } else {
-    ownerMap.setView([view.lat, view.lng], view.zoom || 6);
   }
+
+  focusMapOnUserCountry(ownerMap);
+  ownerPos = { lat: view.lat, lng: view.lng };
 
   try {
     const pos = await getCurrentPositionAsync();
     const lat = pos.coords.latitude;
     const lng = pos.coords.longitude;
 
+    // Keep the country map; only drop a marker if GPS is inside that same country
     if (isCoordInCountry(lat, lng, country)) {
       ownerPos = { lat, lng };
-      ownerMap.setView([lat, lng], 12);
       L.marker([lat, lng]).addTo(ownerMap);
-    } else {
-      ownerPos = { lat: view.lat, lng: view.lng };
-      ownerMap.setView([view.lat, view.lng], view.zoom || 6);
     }
 
     loadWorkers('owner');
   } catch (err) {
     console.error('Geolocation error:', err);
-
-    ownerPos = { lat: view.lat, lng: view.lng };
-    ownerMap.setView([view.lat, view.lng], view.zoom || 6);
 
     if (err.code === 1) showToast(t('locPermission'));
     else if (err.code === 2) showToast(t('locUnavailable'));
@@ -3818,9 +3851,10 @@ function switchOwnerTab(tab) {
     if (!workerMap) {
       workerMap = L.map('mapWorker').setView([view.lat, view.lng], view.zoom || 6);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(workerMap);
-    } else {
-      workerMap.setView([view.lat, view.lng], view.zoom || 6);
     }
+
+    focusMapOnUserCountry(workerMap);
+    workerPos = { lat: view.lat, lng: view.lng };
 
     navigator.geolocation.getCurrentPosition(pos => {
       const lat = pos.coords.latitude;
@@ -3834,15 +3868,9 @@ function switchOwnerTab(tab) {
             className: ''
           })
         }).addTo(workerMap);
-        workerMap.setView([lat, lng], 12);
-      } else {
-        workerPos = { lat: view.lat, lng: view.lng };
-        workerMap.setView([view.lat, view.lng], view.zoom || 6);
       }
       loadWorkers('worker');
     }, () => {
-      workerPos = { lat: view.lat, lng: view.lng };
-      workerMap.setView([view.lat, view.lng], view.zoom || 6);
       loadWorkers('worker');
     });
   }
