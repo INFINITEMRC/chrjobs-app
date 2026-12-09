@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:ads="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:fitsSystemWindows="true"
-    android:background="@android:color/white">
+    android:background="@android:color/white"
+    android:fitsSystemWindows="true">
 
     <WebView
         android:id="@+id/webView"
@@ -18,13 +19,19 @@
         android:layout_height="1dp"
         android:background="#14000000" />
 
+    <!-- Full banner height — do NOT put padding on AdView (it clips the ad) -->
     <com.google.android.gms.ads.AdView
         android:id="@+id/bannerAd"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@android:color/white"
-        android:paddingTop="4dp"
-        android:paddingBottom="28dp"
         ads:adSize="BANNER"
         ads:adUnitId="@string/admob_banner_id" />
+
+    <!-- Spacer lifts the whole banner above the system nav / home gesture -->
+    <View
+        android:id="@+id/bannerBottomSpacer"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="@android:color/white" />
 </LinearLayout>

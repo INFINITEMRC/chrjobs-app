@@ -10,6 +10,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
@@ -27,11 +30,24 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         setContentView(R.layout.activity_main)
 
         MobileAds.initialize(this) {}
         webView = findViewById(R.id.webView)
         bannerAd = findViewById(R.id.bannerAd)
+
+        // Extra lift above gesture/nav bar so the banner is fully visible
+        val spacer = findViewById<android.view.View>(R.id.bannerBottomSpacer)
+        ViewCompat.setOnApplyWindowInsetsListener(spacer) { view, insets ->
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            val minExtra = (48 * resources.displayMetrics.density).toInt()
+            view.layoutParams = view.layoutParams.apply {
+                height = maxOf(minExtra, bottom + (16 * resources.displayMetrics.density).toInt())
+            }
+            view.requestLayout()
+            insets
+        }
 
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
