@@ -16,10 +16,17 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: height > 0 ? height : 50)
                     .background(Color(.systemBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .shadow(color: Color.black.opacity(0.10), radius: 8, x: 0, y: -2)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 10)
+                    .padding(.bottom, 6)
+                    .background(Color(.secondarySystemBackground).opacity(0.55))
             }
         }
         .background(Color.white)
-        .ignoresSafeArea(edges: .bottom)
+        // Keep banner above the home indicator instead of glued to the screen bottom
+        .safeAreaPadding(.bottom, 2)
     }
 }
 
