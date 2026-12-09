@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <script src="countries-data.js?v=20261209f"></script>
 
   <style>
     .fade-up {
@@ -2061,64 +2062,34 @@ let workersPage = {
     Notification.requestPermission().catch(() => {});
   }
 
-  const countryNames = {
-    MA: { ar: 'المغرب', fr: 'Maroc', en: 'Morocco' },
-    DZ: { ar: 'الجزائر', fr: 'Algérie', en: 'Algeria' },
-    TN: { ar: 'تونس', fr: 'Tunisie', en: 'Tunisia' },
-    EG: { ar: 'مصر', fr: 'Égypte', en: 'Egypt' },
-    FR: { ar: 'فرنسا', fr: 'France', en: 'France' }
-  };
-
-  const citiesByCountry = {
-    MA: [
-      'الدار البيضاء','الرباط','مراكش','فاس','طنجة','أكادير','مكناس','وجدة','القنيطرة','تطوان',
-      'آسفي','المحمدية','خريبكة','الجديدة','بني ملال','الناظور','تازة','سطات','برشيد','الخميسات',
-      'كلميم','العيون','الداخلة','القصر الكبير','العرائش','كرسيف','ورزازات','تارودانت','إنزكان','أيت ملول',
-      'سيدي قاسم','سيدي سليمان','تيزنيت','أزرو','ميدلت','اليوسفية','طانطان','سيدي بنور','الصخيرات','تمارة',
-      'الفنيدق','مرتيل','الرشيدية','تنغير','شفشاون','الحسيمة','أصيلة','بوجدور','طرفاية','إفران','وزان'
-    ],
-    DZ: [
-      'الجزائر العاصمة','وهران','قسنطينة','عنابة','سطيف','باتنة','بجاية','تلمسان','البليدة','الشلف',
-      'سيدي بلعباس','ورقلة','قالمة','مستغانم','جيجل','بسكرة','تيزي وزو','بشار','سكيكدة','الوادي'
-    ],
-    TN: [
-      'تونس العاصمة','صفاقس','سوسة','القيروان','بنزرت','قابس','أريانة','المنستير','نابل','المهدية',
-      'جندوبة','قفصة','توزر','مدنين','تطاوين','باجة','زغوان','سيدي بوزيد','القصرين'
-    ],
-    EG: [
-      'القاهرة','الإسكندرية','الجيزة','شرم الشيخ','الغردقة','الأقصر','أسوان','المنصورة','طنطا','بورسعيد',
-      'السويس','الإسماعيلية','أسيوط','المنيا','دمياط','الفيوم','بني سويف','قنا','سوهاج','الزقازيق'
-    ],
-    FR: [
-      'باريس','ليون','مارسيليا','نيس','تولوز','بوردو','ليل','نانت','ستراسبورغ','مونبلييه',
-      'رن','غرونوبل','روان','ديجون','أنجي'
-    ]
-  };
-
-  const countryDefaults = {
-    MA: { lat: 31.8, lng: -7.1, zoom: 6 },
-    DZ: { lat: 28.0, lng: 2.5, zoom: 5 },
-    TN: { lat: 34.0, lng: 9.5, zoom: 7 },
-    EG: { lat: 26.8, lng: 30.8, zoom: 6 },
-    FR: { lat: 46.6, lng: 2.4, zoom: 6 }
-  };
-
-  const countryBounds = {
-    MA: { minLat: 20.5, maxLat: 36.2, minLng: -17.5, maxLng: -0.5 },
-    DZ: { minLat: 18.5, maxLat: 37.5, minLng: -9.0, maxLng: 12.5 },
-    TN: { minLat: 30.0, maxLat: 37.8, minLng: 7.0, maxLng: 12.0 },
-    EG: { minLat: 21.5, maxLat: 32.0, minLng: 24.5, maxLng: 37.2 },
-    FR: { minLat: 41.0, maxLat: 51.5, minLng: -5.5, maxLng: 10.0 }
-  };
-
-  const allCityKeys = Object.keys(citiesByCountry).flatMap((code) => citiesByCountry[code]);
+  const worldCountries = (typeof window !== 'undefined' && window.CHR_WORLD_COUNTRIES) || {};
+  const countryNames = {};
+  const citiesByCountry = {};
+  const countryDefaults = {};
+  const countryBounds = {};
+  const cityNamesBuilt = { ar: {}, fr: {}, en: {} };
   const cityCountryIndex = {};
-  Object.keys(citiesByCountry).forEach((code) => {
-    citiesByCountry[code].forEach((city) => { cityCountryIndex[city] = code; });
+
+  Object.keys(worldCountries).forEach((code) => {
+    const entry = worldCountries[code];
+    if (!entry || !entry.names) return;
+    countryNames[code] = entry.names;
+    countryDefaults[code] = entry.map || { lat: 0, lng: 0, zoom: 5 };
+    countryBounds[code] = entry.bounds || null;
+    citiesByCountry[code] = (entry.cities || []).map((row) => {
+      const key = row[0];
+      cityNamesBuilt.ar[key] = row[1] || key;
+      cityNamesBuilt.fr[key] = row[2] || key;
+      cityNamesBuilt.en[key] = row[3] || key;
+      cityCountryIndex[key] = code;
+      return key;
+    });
   });
 
-  // Back-compat alias used by older helpers
-  const moroccanCities = citiesByCountry.MA.slice().sort();
+  // Prefer Maghreb / MENA first in the country picker
+  const preferredCountryOrder = ['MA', 'DZ', 'TN', 'EG', 'LY', 'MR', 'SA', 'AE', 'QA', 'KW', 'BH', 'OM', 'IQ', 'JO', 'LB', 'SY', 'YE', 'PS', 'FR', 'ES', 'IT', 'DE', 'BE', 'NL', 'GB', 'TR', 'US', 'CA'];
+  const allCityKeys = Object.keys(citiesByCountry).flatMap((code) => citiesByCountry[code]);
+  const moroccanCities = (citiesByCountry.MA || []).slice().sort();
 
   const jobs = {
     waiter: '🧑‍🍳',
@@ -3074,263 +3045,7 @@ async function uploadImageToCloudinary(file) {
   return data.secure_url || '';
 }
  
- const cityNames = {
-  ar: Object.fromEntries(allCityKeys.map(c => [c, c])),
-  fr: {
-    'الدار البيضاء': 'Casablanca',
-    'الرباط': 'Rabat',
-    'مراكش': 'Marrakech',
-    'فاس': 'Fès',
-    'طنجة': 'Tanger',
-    'أكادير': 'Agadir',
-    'مكناس': 'Meknès',
-    'وجدة': 'Oujda',
-    'القنيطرة': 'Kénitra',
-    'تطوان': 'Tétouan',
-    'آسفي': 'Safi',
-    'المحمدية': 'Mohammédia',
-    'خريبكة': 'Khouribga',
-    'الجديدة': 'El Jadida',
-    'بني ملال': 'Béni Mellal',
-    'الناظور': 'Nador',
-    'تازة': 'Taza',
-    'سطات': 'Settat',
-    'برشيد': 'Berrechid',
-    'الخميسات': 'Khémisset',
-    'كلميم': 'Guelmim',
-    'العيون': 'Laâyoune',
-    'الداخلة': 'Dakhla',
-    'القصر الكبير': 'Ksar El Kébir',
-    'العرائش': 'Larache',
-    'كرسيف': 'Guercif',
-    'ورزازات': 'Ouarzazate',
-    'تارودانت': 'Taroudant',
-    'إنزكان': 'Inezgane',
-    'أيت ملول': 'Aït Melloul',
-    'سيدي قاسم': 'Sidi Kacem',
-    'سيدي سليمان': 'Sidi Slimane',
-    'تيزنيت': 'Tiznit',
-    'أزرو': 'Azrou',
-    'ميدلت': 'Midelt',
-    'اليوسفية': 'Youssoufia',
-    'طانطان': 'Tan-Tan',
-    'سيدي بنور': 'Sidi Bennour',
-    'الصخيرات': 'Skhirat',
-    'تمارة': 'Témara',
-    'الفنيدق': 'Fnideq',
-    'مرتيل': 'Martil',
-    'الرشيدية': 'Errachidia',
-    'تنغير': 'Tinghir',
-    'شفشاون': 'Chefchaouen',
-    'الحسيمة': 'Al Hoceïma',
-    'أصيلة': 'Asilah',
-    'بوجدور': 'Boujdour',
-    'طرفاية': 'Tarfaya',
-    'إفران': 'Ifrane',
-    'وزان': 'Ouazzane',
-    'القاهرة': 'Le Caire',
-    'الإسكندرية': 'Alexandrie',
-    'الجيزة': 'Gizeh',
-    'شرم الشيخ': 'Charm el-Cheikh',
-    'الغردقة': 'Hurghada',
-    'الأقصر': 'Louxor',
-    'أسوان': 'Assouan',
-    'المنصورة': 'Mansourah',
-    'طنطا': 'Tanta',
-    'بورسعيد': 'Port-Saïd',
-    'السويس': 'Suez',
-    'الإسماعيلية': 'Ismaïlia',
-    'أسيوط': 'Assiout',
-    'المنيا': 'Minya',
-    'دمياط': 'Damiette',
-    'الفيوم': 'Fayoum',
-    'بني سويف': 'Beni Suef',
-    'قنا': 'Qena',
-    'سوهاج': 'Sohag',
-    'الزقازيق': 'Zagazig',
-    'الجزائر العاصمة': 'Alger',
-    'وهران': 'Oran',
-    'قسنطينة': 'Constantine',
-    'عنابة': 'Annaba',
-    'سطيف': 'Sétif',
-    'باتنة': 'Batna',
-    'بجاية': 'Béjaïa',
-    'تلمسان': 'Tlemcen',
-    'البليدة': 'Blida',
-    'الشلف': 'Chlef',
-    'سيدي بلعباس': 'Sidi Bel Abbès',
-    'ورقلة': 'Ouargla',
-    'قالمة': 'Guelma',
-    'مستغانم': 'Mostaganem',
-    'جيجل': 'Jijel',
-    'بسكرة': 'Biskra',
-    'تيزي وزو': 'Tizi Ouzou',
-    'بشار': 'Béchar',
-    'سكيكدة': 'Skikda',
-    'الوادي': 'El Oued',
-    'تونس العاصمة': 'Tunis',
-    'صفاقس': 'Sfax',
-    'سوسة': 'Sousse',
-    'القيروان': 'Kairouan',
-    'بنزرت': 'Bizerte',
-    'قابس': 'Gabès',
-    'أريانة': 'Ariana',
-    'المنستير': 'Monastir',
-    'نابل': 'Nabeul',
-    'المهدية': 'Mahdia',
-    'جندوبة': 'Jendouba',
-    'قفصة': 'Gafsa',
-    'توزر': 'Tozeur',
-    'مدنين': 'Médenine',
-    'تطاوين': 'Tataouine',
-    'باجة': 'Béja',
-    'زغوان': 'Zaghouan',
-    'سيدي بوزيد': 'Sidi Bouzid',
-    'القصرين': 'Kasserine',
-    'باريس': 'Paris',
-    'ليون': 'Lyon',
-    'مارسيليا': 'Marseille',
-    'نيس': 'Nice',
-    'تولوز': 'Toulouse',
-    'بوردو': 'Bordeaux',
-    'ليل': 'Lille',
-    'نانت': 'Nantes',
-    'ستراسبورغ': 'Strasbourg',
-    'مونبلييه': 'Montpellier',
-    'رن': 'Rennes',
-    'غرونوبل': 'Grenoble',
-    'روان': 'Rouen',
-    'ديجون': 'Dijon',
-    'أنجي': 'Angers'
-  },
-  en: {
-    'الدار البيضاء': 'Casablanca',
-    'الرباط': 'Rabat',
-    'مراكش': 'Marrakech',
-    'فاس': 'Fes',
-    'طنجة': 'Tangier',
-    'أكادير': 'Agadir',
-    'مكناس': 'Meknes',
-    'وجدة': 'Oujda',
-    'القنيطرة': 'Kenitra',
-    'تطوان': 'Tetouan',
-    'آسفي': 'Safi',
-    'المحمدية': 'Mohammedia',
-    'خريبكة': 'Khouribga',
-    'الجديدة': 'El Jadida',
-    'بني ملال': 'Beni Mellal',
-    'الناظور': 'Nador',
-    'تازة': 'Taza',
-    'سطات': 'Settat',
-    'برشيد': 'Berrechid',
-    'الخميسات': 'Khemisset',
-    'كلميم': 'Guelmim',
-    'العيون': 'Laayoune',
-    'الداخلة': 'Dakhla',
-    'القصر الكبير': 'Ksar El Kebir',
-    'العرائش': 'Larache',
-    'كرسيف': 'Guercif',
-    'ورزازات': 'Ouarzazate',
-    'تارودانت': 'Taroudant',
-    'إنزكان': 'Inezgane',
-    'أيت ملول': 'Ait Melloul',
-    'سيدي قاسم': 'Sidi Kacem',
-    'سيدي سليمان': 'Sidi Slimane',
-    'تيزنيت': 'Tiznit',
-    'أزرو': 'Azrou',
-    'ميدلت': 'Midelt',
-    'اليوسفية': 'Youssoufia',
-    'طانطان': 'Tan-Tan',
-    'سيدي بنور': 'Sidi Bennour',
-    'الصخيرات': 'Skhirat',
-    'تمارة': 'Temara',
-    'الفنيدق': 'Fnideq',
-    'مرتيل': 'Martil',
-    'الرشيدية': 'Errachidia',
-    'تنغير': 'Tinghir',
-    'شفشاون': 'Chefchaouen',
-    'الحسيمة': 'Al Hoceima',
-    'أصيلة': 'Asilah',
-    'بوجدور': 'Boujdour',
-    'طرفاية': 'Tarfaya',
-    'إفران': 'Ifrane',
-    'وزان': 'Ouazzane',
-    'القاهرة': 'Cairo',
-    'الإسكندرية': 'Alexandria',
-    'الجيزة': 'Giza',
-    'شرم الشيخ': 'Sharm El Sheikh',
-    'الغردقة': 'Hurghada',
-    'الأقصر': 'Luxor',
-    'أسوان': 'Aswan',
-    'المنصورة': 'Mansoura',
-    'طنطا': 'Tanta',
-    'بورسعيد': 'Port Said',
-    'السويس': 'Suez',
-    'الإسماعيلية': 'Ismailia',
-    'أسيوط': 'Asyut',
-    'المنيا': 'Minya',
-    'دمياط': 'Damietta',
-    'الفيوم': 'Faiyum',
-    'بني سويف': 'Beni Suef',
-    'قنا': 'Qena',
-    'سوهاج': 'Sohag',
-    'الزقازيق': 'Zagazig',
-    'الجزائر العاصمة': 'Algiers',
-    'وهران': 'Oran',
-    'قسنطينة': 'Constantine',
-    'عنابة': 'Annaba',
-    'سطيف': 'Setif',
-    'باتنة': 'Batna',
-    'بجاية': 'Bejaia',
-    'تلمسان': 'Tlemcen',
-    'البليدة': 'Blida',
-    'الشلف': 'Chlef',
-    'سيدي بلعباس': 'Sidi Bel Abbes',
-    'ورقلة': 'Ouargla',
-    'قالمة': 'Guelma',
-    'مستغانم': 'Mostaganem',
-    'جيجل': 'Jijel',
-    'بسكرة': 'Biskra',
-    'تيزي وزو': 'Tizi Ouzou',
-    'بشار': 'Bechar',
-    'سكيكدة': 'Skikda',
-    'الوادي': 'El Oued',
-    'تونس العاصمة': 'Tunis',
-    'صفاقس': 'Sfax',
-    'سوسة': 'Sousse',
-    'القيروان': 'Kairouan',
-    'بنزرت': 'Bizerte',
-    'قابس': 'Gabes',
-    'أريانة': 'Ariana',
-    'المنستير': 'Monastir',
-    'نابل': 'Nabeul',
-    'المهدية': 'Mahdia',
-    'جندوبة': 'Jendouba',
-    'قفصة': 'Gafsa',
-    'توزر': 'Tozeur',
-    'مدنين': 'Medenine',
-    'تطاوين': 'Tataouine',
-    'باجة': 'Beja',
-    'زغوان': 'Zaghouan',
-    'سيدي بوزيد': 'Sidi Bouzid',
-    'القصرين': 'Kasserine',
-    'باريس': 'Paris',
-    'ليون': 'Lyon',
-    'مارسيليا': 'Marseille',
-    'نيس': 'Nice',
-    'تولوز': 'Toulouse',
-    'بوردو': 'Bordeaux',
-    'ليل': 'Lille',
-    'نانت': 'Nantes',
-    'ستراسبورغ': 'Strasbourg',
-    'مونبلييه': 'Montpellier',
-    'رن': 'Rennes',
-    'غرونوبل': 'Grenoble',
-    'روان': 'Rouen',
-    'ديجون': 'Dijon',
-    'أنجي': 'Angers'
-  }
- };
+ const cityNames = cityNamesBuilt;
 
  function unifyCityText(value) {
   return String(value || '')
@@ -3388,7 +3103,12 @@ async function uploadImageToCloudinary(file) {
  }
 
  function getCountryOptions(lang = getLang()) {
-  return Object.keys(countryNames).map((code) => {
+  const codes = Object.keys(countryNames);
+  const preferred = preferredCountryOrder.filter((code) => countryNames[code]);
+  const rest = codes
+    .filter((code) => !preferred.includes(code))
+    .sort((a, b) => getCountryLabel(a, lang).localeCompare(getCountryLabel(b, lang), lang === 'ar' ? 'ar' : (lang === 'fr' ? 'fr' : 'en')));
+  return preferred.concat(rest).map((code) => {
     return `<option value="${code}">${getCountryLabel(code, lang)}</option>`;
   }).join('');
  }
