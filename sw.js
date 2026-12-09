@@ -19,7 +19,7 @@ self.addEventListener('activate', (event) => {
       await Promise.all(
         clientsList.map((client) => {
           const url = new URL(client.url);
-          url.searchParams.set('v', '20261209k');
+          url.searchParams.set('v', '20261209m');
           return client.navigate(url.toString());
         })
       );
