@@ -173,6 +173,21 @@ workflows:
       - name: Set up local.properties
         script: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/CHRJobs/local.properties
+      - name: Prepare release keystore
+        script: |
+          set -e
+          if [ -z "${CM_KEYSTORE:-}" ]; then
+            echo "ERROR: AAB must be signed. Add Codemagic variables:"
+            echo "  CM_KEYSTORE (base64 of .jks/.keystore)"
+            echo "  CM_KEYSTORE_PASSWORD"
+            echo "  CM_KEY_ALIAS"
+            echo "  CM_KEY_PASSWORD"
+            echo "Use the SAME upload key as previous Play releases (Alpha 1.2)."
+            exit 1
+          fi
+          echo "$CM_KEYSTORE" | base64 --decode > /tmp/chrjobs-upload.jks
+          echo "CM_KEYSTORE_PATH=/tmp/chrjobs-upload.jks" >> "$CM_ENV"
+          ls -la /tmp/chrjobs-upload.jks
       - name: Build Android App Bundle
         script: |
           set -e
@@ -183,12 +198,9 @@ workflows:
           cp -f app/build/outputs/bundle/release/*.aab "$CM_BUILD_DIR/artifacts/"
           echo "=== Artifacts ==="
           ls -la "$CM_BUILD_DIR/artifacts/"
-          ls -la app/build/outputs/bundle/release/
       - name: Note manual Play upload
         script: |
-          echo "Download .aab from Artifacts, then upload in Play Console → Internal testing."
+          echo "Download signed .aab → Play Console → Internal testing."
     artifacts:
       - artifacts/*.aab
-      - artifacts/*.apk
       - android/CHRJobs/app/build/outputs/bundle/release/*.aab
-      - android/CHRJobs/app/build/outputs/apk/release/*.apk
