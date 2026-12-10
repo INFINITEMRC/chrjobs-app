@@ -175,13 +175,21 @@ workflows:
           echo "sdk.dir=$ANDROID_SDK_ROOT" > android/CHRJobs/local.properties
       - name: Build Android App Bundle
         script: |
+          set -e
           cd android/CHRJobs
           chmod +x gradlew
-          ./gradlew bundleRelease
+          ./gradlew bundleRelease assembleRelease
+          mkdir -p "$CM_BUILD_DIR/artifacts"
+          cp -f app/build/outputs/bundle/release/*.aab "$CM_BUILD_DIR/artifacts/" || true
+          cp -f app/build/outputs/apk/release/*.apk "$CM_BUILD_DIR/artifacts/" || true
+          echo "=== Artifacts ==="
+          ls -la "$CM_BUILD_DIR/artifacts/"
           ls -la app/build/outputs/bundle/release/ || true
       - name: Note manual Play upload
         script: |
-          echo "AAB ready in artifacts. Upload manually in Play Console → Internal testing."
+          echo "Download .aab from Artifacts, then upload in Play Console → Internal testing."
     artifacts:
+      - artifacts/*.aab
+      - artifacts/*.apk
       - android/CHRJobs/app/build/outputs/bundle/release/*.aab
       - android/CHRJobs/app/build/outputs/apk/release/*.apk
