@@ -178,13 +178,12 @@ workflows:
           set -e
           cd android/CHRJobs
           chmod +x gradlew
-          ./gradlew bundleRelease assembleRelease
+          ./gradlew bundleRelease
           mkdir -p "$CM_BUILD_DIR/artifacts"
-          cp -f app/build/outputs/bundle/release/*.aab "$CM_BUILD_DIR/artifacts/" || true
-          cp -f app/build/outputs/apk/release/*.apk "$CM_BUILD_DIR/artifacts/" || true
+          cp -f app/build/outputs/bundle/release/*.aab "$CM_BUILD_DIR/artifacts/"
           echo "=== Artifacts ==="
           ls -la "$CM_BUILD_DIR/artifacts/"
-          ls -la app/build/outputs/bundle/release/ || true
+          ls -la app/build/outputs/bundle/release/
       - name: Note manual Play upload
         script: |
           echo "Download .aab from Artifacts, then upload in Play Console → Internal testing."
