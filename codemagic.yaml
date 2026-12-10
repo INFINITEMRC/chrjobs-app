@@ -187,15 +187,25 @@ workflows:
             echo "Use the SAME upload key as previous Play releases (Alpha 1.2)."
             exit 1
           fi
-          echo "$CM_KEYSTORE" | base64 --decode > /tmp/chrjobs-upload.jks
+          python3 - <<'PY'
+          import base64, os, pathlib
+          raw = os.environ.get("CM_KEYSTORE", "")
+          cleaned = "".join(raw.split())
+          pathlib.Path("/tmp/chrjobs-upload.jks").write_bytes(base64.b64decode(cleaned))
+          print("keystore bytes", pathlib.Path("/tmp/chrjobs-upload.jks").stat().st_size)
+          PY
           echo "CM_KEYSTORE_PATH=/tmp/chrjobs-upload.jks" >> "$CM_ENV"
+          echo "alias set: $([ -n \"$CM_KEY_ALIAS\" ] && echo yes || echo no)"
+          echo "store password set: $([ -n \"$CM_KEYSTORE_PASSWORD\" ] && echo yes || echo no)"
+          echo "key password set: $([ -n \"$CM_KEY_PASSWORD\" ] && echo yes || echo no)"
+          keytool -list -keystore /tmp/chrjobs-upload.jks -storetype PKCS12 -storepass "$CM_KEYSTORE_PASSWORD" | sed -n '1,20p'
           ls -la /tmp/chrjobs-upload.jks
       - name: Build Android App Bundle
         script: |
           set -e
           cd android/CHRJobs
           chmod +x gradlew
-          ./gradlew bundleRelease
+          ./gradlew bundleRelease --stacktrace
           mkdir -p "$CM_BUILD_DIR/artifacts"
           cp -f app/build/outputs/bundle/release/*.aab "$CM_BUILD_DIR/artifacts/"
           echo "=== Artifacts ==="
