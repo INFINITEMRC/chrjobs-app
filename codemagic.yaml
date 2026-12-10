@@ -206,8 +206,16 @@ workflows:
           cd android/CHRJobs
           chmod +x gradlew
           ./gradlew bundleRelease --stacktrace
+          AAB="$(ls app/build/outputs/bundle/release/*.aab | head -n 1)"
+          echo "Signing $AAB"
+          STORE_PASS="$(printf '%s' "$CM_KEYSTORE_PASSWORD" | tr -d '\r' | sed 's/[[:space:]]*$//')"
+          KEY_PASS="$(printf '%s' "${CM_KEY_PASSWORD:-$CM_KEYSTORE_PASSWORD}" | tr -d '\r' | sed 's/[[:space:]]*$//')"
+          ALIAS="$(printf '%s' "${CM_KEY_ALIAS:-upload}" | tr -d '\r' | sed 's/[[:space:]]*$//')"
+          KS="${CM_KEYSTORE_PATH:-/tmp/chrjobs-upload.jks}"
+          jarsigner -keystore "$KS" -storetype PKCS12 -storepass "$STORE_PASS" -keypass "$KEY_PASS" -sigalg SHA256withRSA -digestalg SHA-256 "$AAB" "$ALIAS"
+          jarsigner -verify -keystore "$KS" -storetype PKCS12 -storepass "$STORE_PASS" "$AAB"
           mkdir -p "$CM_BUILD_DIR/artifacts"
-          cp -f app/build/outputs/bundle/release/*.aab "$CM_BUILD_DIR/artifacts/"
+          cp -f "$AAB" "$CM_BUILD_DIR/artifacts/app-release.aab"
           echo "=== Artifacts ==="
           ls -la "$CM_BUILD_DIR/artifacts/"
       - name: Note manual Play upload
