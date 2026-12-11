@@ -205,7 +205,29 @@ workflows:
           set -e
           cd android/CHRJobs
           chmod +x gradlew
-          ./gradlew bundleRelease --stacktrace
+          set +e
+          set +e
+          ./gradlew bundleRelease --stacktrace > /tmp/gradle-bundle.log 2>&1
+          gradle_status=$?
+          set -e
+          if [ "$gradle_status" != "0" ]; then
+            echo "===== GRADLE ERROR ====="
+            grep -E "error:|e: |FAILURE|What went wrong|Execution failed|Caused by|FAILED" /tmp/gradle-bundle.log | tail -n 50 || true
+            echo "===== GRADLE TAIL ====="
+            tail -n 40 /tmp/gradle-bundle.log
+            exit "$gradle_status"
+          fi
+          tail -n 15 /tmp/gradle-bundle.log > /tmp/gradle-bundle.log 2>&1
+          gradle_status=$?
+          set -e
+          if [ "$gradle_status" != "0" ]; then
+            echo "===== GRADLE ERROR ====="
+            grep -E "error:|e: |FAILURE|What went wrong|Execution failed|Caused by|FAILED" /tmp/gradle-bundle.log | tail -n 50 || true
+            echo "===== GRADLE TAIL ====="
+            tail -n 40 /tmp/gradle-bundle.log
+            exit "$gradle_status"
+          fi
+          tail -n 15 /tmp/gradle-bundle.log
           AAB="$(ls app/build/outputs/bundle/release/*.aab | head -n 1)"
           echo "Signing $AAB"
           STORE_PASS="$(printf '%s' "$CM_KEYSTORE_PASSWORD" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
