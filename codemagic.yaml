@@ -178,26 +178,31 @@ workflows:
       - name: Prepare release keystore
         script: |
           set -e
-          if [ -z "${CM_KEYSTORE:-}" ]; then
-            echo "ERROR: AAB must be signed. Add Codemagic variables:"
-            echo "  CM_KEYSTORE (base64 of .jks/.keystore)"
-            echo "  CM_KEYSTORE_PASSWORD"
-            echo "  CM_KEY_ALIAS"
-            echo "  CM_KEY_PASSWORD"
-            echo "Use the SAME upload key as previous Play releases (Alpha 1.2)."
+          echo "Checking android_signing env vars..."
+          missing=0
+          for v in CM_KEYSTORE CM_KEYSTORE_PASSWORD CM_KEY_ALIAS CM_KEY_PASSWORD; do
+            if [ -z "${!v:-}" ]; then
+              echo "MISSING: $v"
+              missing=1
+            else
+              echo "OK: $v (len=${#!v})"
+            fi
+          done
+          if [ "$missing" = "1" ]; then
+            echo "ERROR: Put all 4 vars in Codemagic group named exactly: android_signing"
+            echo "Application settings → Environment variables → group android_signing"
+            echo "Then Start new build again."
             exit 1
           fi
           python3 - <<'PY'
           import base64, os, pathlib
           raw = os.environ.get("CM_KEYSTORE", "")
           cleaned = "".join(raw.split())
-          pathlib.Path("/tmp/chrjobs-upload.jks").write_bytes(base64.b64decode(cleaned))
-          print("keystore bytes", pathlib.Path("/tmp/chrjobs-upload.jks").stat().st_size)
+          data = base64.b64decode(cleaned)
+          pathlib.Path("/tmp/chrjobs-upload.jks").write_bytes(data)
+          print("keystore bytes", len(data))
           PY
           echo "CM_KEYSTORE_PATH=/tmp/chrjobs-upload.jks" >> "$CM_ENV"
-          echo "alias set: $([ -n \"$CM_KEY_ALIAS\" ] && echo yes || echo no)"
-          echo "store password set: $([ -n \"$CM_KEYSTORE_PASSWORD\" ] && echo yes || echo no)"
-          echo "key password set: $([ -n \"$CM_KEY_PASSWORD\" ] && echo yes || echo no)"
           keytool -list -keystore /tmp/chrjobs-upload.jks -storetype PKCS12 -storepass "$CM_KEYSTORE_PASSWORD" | sed -n '1,20p'
           ls -la /tmp/chrjobs-upload.jks
       - name: Build Android App Bundle
