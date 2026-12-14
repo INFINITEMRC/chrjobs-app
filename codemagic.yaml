@@ -181,11 +181,12 @@ workflows:
           echo "Checking android_signing env vars..."
           missing=0
           for v in CM_KEYSTORE CM_KEYSTORE_PASSWORD CM_KEY_ALIAS CM_KEY_PASSWORD; do
-            if [ -z "${!v:-}" ]; then
+            eval "val=\${$v-}"
+            if [ -z "$val" ]; then
               echo "MISSING: $v"
               missing=1
             else
-              echo "OK: $v (len=${#!v})"
+              echo "OK: $v (len=${#val})"
             fi
           done
           if [ "$missing" = "1" ]; then
