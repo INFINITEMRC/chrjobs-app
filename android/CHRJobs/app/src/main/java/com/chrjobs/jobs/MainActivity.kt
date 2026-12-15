@@ -4,16 +4,22 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.DisplayMetrics
+import android.util.Log
+import android.view.ViewGroup
 import android.webkit.GeolocationPermissions
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
@@ -23,9 +29,11 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
-    private lateinit var bannerAd: AdView
+    private lateinit var bannerContainer: FrameLayout
+    private var bannerAd: AdView? = null
     private var interstitialAd: InterstitialAd? = null
     private var tabSwitchCount = 0
+    private var bannerRetryCount = 0
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,19 +41,17 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, true)
         setContentView(R.layout.activity_main)
 
-        MobileAds.initialize(this) {}
         webView = findViewById(R.id.webView)
-        bannerAd = findViewById(R.id.bannerAd)
+        bannerContainer = findViewById(R.id.bannerContainer)
 
-        // Keep full banner above gesture/nav/home indicator
         val spacer = findViewById<android.view.View>(R.id.bannerBottomSpacer)
         ViewCompat.setOnApplyWindowInsetsListener(spacer) { view, insets ->
             val navBottom = insets.getInsets(
                 WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout()
             ).bottom
             val density = resources.displayMetrics.density
-            val minExtra = (80 * density).toInt()
-            val extraPad = (24 * density).toInt()
+            val minExtra = (72 * density).toInt()
+            val extraPad = (20 * density).toInt()
             view.layoutParams = view.layoutParams.apply {
                 height = maxOf(minExtra, navBottom + extraPad)
             }
@@ -58,7 +64,6 @@ class MainActivity : AppCompatActivity() {
         webView.settings.domStorageEnabled = true
         webView.settings.mediaPlaybackRequiresUserGesture = false
         webView.settings.setGeolocationEnabled(true)
-
         webView.addJavascriptInterface(AdBridge(this), "Android")
 
         webView.webViewClient = object : WebViewClient() {
@@ -81,9 +86,57 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        bannerAd.loadAd(AdRequest.Builder().build())
-        loadInterstitial()
+        MobileAds.initialize(this) {
+            runOnUiThread {
+                setupAndLoadBanner()
+                loadInterstitial()
+            }
+        }
         webView.loadUrl(AdConfig.START_URL)
+    }
+
+    private fun bannerWidthDp(): Int {
+        val display = windowManager.defaultDisplay
+        val outMetrics = DisplayMetrics()
+        display.getMetrics(outMetrics)
+        val widthPixels = outMetrics.widthPixels.toFloat()
+        val density = outMetrics.density
+        return (widthPixels / density).toInt().coerceAtLeast(320)
+    }
+
+    private fun setupAndLoadBanner() {
+        bannerContainer.removeAllViews()
+        bannerAd?.destroy()
+
+        val adView = AdView(this)
+        adView.adUnitId = AdConfig.BANNER_UNIT_ID
+        adView.setAdSize(
+            AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, bannerWidthDp())
+        )
+        adView.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        adView.adListener = object : AdListener() {
+            override fun onAdLoaded() {
+                bannerRetryCount = 0
+                Log.i(TAG, "Banner loaded")
+            }
+
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                Log.e(TAG, "Banner failed: ${error.code} ${error.message}")
+                if (bannerRetryCount < 5) {
+                    bannerRetryCount += 1
+                    adView.postDelayed({
+                        adView.loadAd(AdRequest.Builder().build())
+                    }, 8_000L * bannerRetryCount)
+                }
+            }
+        }
+
+        bannerContainer.addView(adView)
+        bannerAd = adView
+        adView.loadAd(AdRequest.Builder().build())
     }
 
     fun onTabSwitchFromWeb() {
@@ -121,6 +174,7 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
+                    Log.e(TAG, "Interstitial failed: ${error.code} ${error.message}")
                     interstitialAd = null
                 }
             }
@@ -149,17 +203,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
-        bannerAd.pause()
+        bannerAd?.pause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
-        bannerAd.resume()
+        bannerAd?.resume()
     }
 
     override fun onDestroy() {
-        bannerAd.destroy()
+        bannerAd?.destroy()
+        bannerAd = null
         super.onDestroy()
+    }
+
+    companion object {
+        private const val TAG = "CHRJobsAds"
     }
 }

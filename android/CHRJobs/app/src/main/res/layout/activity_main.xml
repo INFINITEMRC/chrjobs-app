@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:ads="http://schemas.android.com/apk/res-auto"
     android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -19,18 +18,16 @@
         android:layout_height="1dp"
         android:background="#14000000" />
 
-    <com.google.android.gms.ads.AdView
-        android:id="@+id/bannerAd"
+    <FrameLayout
+        android:id="@+id/bannerContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/white"
-        ads:adSize="BANNER"
-        ads:adUnitId="@string/admob_banner_id" />
+        android:minHeight="50dp"
+        android:background="@android:color/white" />
 
-    <!-- Tall spacer so banner stays above gesture/home bar -->
     <View
         android:id="@+id/bannerBottomSpacer"
         android:layout_width="match_parent"
-        android:layout_height="80dp"
+        android:layout_height="72dp"
         android:background="@android:color/white" />
 </LinearLayout>
