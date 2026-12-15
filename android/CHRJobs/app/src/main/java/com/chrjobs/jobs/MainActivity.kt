@@ -37,17 +37,22 @@ class MainActivity : AppCompatActivity() {
         webView = findViewById(R.id.webView)
         bannerAd = findViewById(R.id.bannerAd)
 
-        // Extra lift above gesture/nav bar so the banner is fully visible
+        // Keep full banner above gesture/nav/home indicator
         val spacer = findViewById<android.view.View>(R.id.bannerBottomSpacer)
         ViewCompat.setOnApplyWindowInsetsListener(spacer) { view, insets ->
-            val bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
-            val minExtra = (48 * resources.displayMetrics.density).toInt()
+            val navBottom = insets.getInsets(
+                WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout()
+            ).bottom
+            val density = resources.displayMetrics.density
+            val minExtra = (80 * density).toInt()
+            val extraPad = (24 * density).toInt()
             view.layoutParams = view.layoutParams.apply {
-                height = maxOf(minExtra, bottom + (16 * resources.displayMetrics.density).toInt())
+                height = maxOf(minExtra, navBottom + extraPad)
             }
             view.requestLayout()
             insets
         }
+        ViewCompat.requestApplyInsets(spacer)
 
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true

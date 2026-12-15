@@ -19,7 +19,6 @@
         android:layout_height="1dp"
         android:background="#14000000" />
 
-    <!-- Full banner height — do NOT put padding on AdView (it clips the ad) -->
     <com.google.android.gms.ads.AdView
         android:id="@+id/bannerAd"
         android:layout_width="match_parent"
@@ -28,10 +27,10 @@
         ads:adSize="BANNER"
         ads:adUnitId="@string/admob_banner_id" />
 
-    <!-- Spacer lifts the whole banner above the system nav / home gesture -->
+    <!-- Tall spacer so banner stays above gesture/home bar -->
     <View
         android:id="@+id/bannerBottomSpacer"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="80dp"
         android:background="@android:color/white" />
 </LinearLayout>
