@@ -4,11 +4,17 @@
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "android/**",
+      "ios/**",
+      ".android-sdk/**",
+      ".github/**",
+      "**/*.md",
+      "codemagic.yaml"
     ],
     "rewrites": [
       {
-        "source": "**",
+        "source": "!{privacy.html,support.html,terms.html,**/*.{js,css,png,jpg,jpeg,gif,svg,ico,txt,json,webp}}",
         "destination": "/index.html"
       }
     ],
