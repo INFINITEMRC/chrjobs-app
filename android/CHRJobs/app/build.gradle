@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace 'com.chrjobs.jobs'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.chrjobs.jobs"
         minSdk 24
-        targetSdk 35
-        versionCode 131
-        versionName "1.2.8"
+        targetSdk 36
+        versionCode 132
+        versionName "1.2.9"
     }
 
     buildTypes {
