@@ -2,11 +2,10 @@ package com.chrjobs.jobs
 
 import android.webkit.JavascriptInterface
 
+/** Kept for web compatibility. Full-screen interstitials are disabled (banner only). */
 class AdBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun showInterstitial() {
-        activity.runOnUiThread {
-            activity.onTabSwitchFromWeb()
-        }
+        // No-op: only bottom banner ads are shown.
     }
 }

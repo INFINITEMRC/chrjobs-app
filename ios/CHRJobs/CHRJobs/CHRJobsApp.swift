@@ -14,7 +14,6 @@ struct CHRJobsApp: App {
                     requestTrackingIfNeeded()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                         adManager.loadBanner()
-                        adManager.loadInterstitial()
                     }
                 }
         }

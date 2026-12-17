@@ -23,16 +23,12 @@ import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
-import com.google.android.gms.ads.interstitial.InterstitialAd
-import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private lateinit var bannerContainer: FrameLayout
     private var bannerAd: AdView? = null
-    private var interstitialAd: InterstitialAd? = null
-    private var tabSwitchCount = 0
     private var bannerRetryCount = 0
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -64,6 +60,7 @@ class MainActivity : AppCompatActivity() {
         webView.settings.domStorageEnabled = true
         webView.settings.mediaPlaybackRequiresUserGesture = false
         webView.settings.setGeolocationEnabled(true)
+        // Keep bridge for older web builds; interstitial is disabled.
         webView.addJavascriptInterface(AdBridge(this), "Android")
 
         webView.webViewClient = object : WebViewClient() {
@@ -89,7 +86,6 @@ class MainActivity : AppCompatActivity() {
         MobileAds.initialize(this) {
             runOnUiThread {
                 setupAndLoadBanner()
-                loadInterstitial()
             }
         }
         webView.loadUrl(AdConfig.START_URL)
@@ -137,48 +133,6 @@ class MainActivity : AppCompatActivity() {
         bannerContainer.addView(adView)
         bannerAd = adView
         adView.loadAd(AdRequest.Builder().build())
-    }
-
-    fun onTabSwitchFromWeb() {
-        tabSwitchCount += 1
-        if (tabSwitchCount % AdConfig.INTERSTITIAL_EVERY_N_TABS != 0) return
-        showInterstitialIfReady()
-    }
-
-    private fun showInterstitialIfReady() {
-        interstitialAd?.show(this) ?: loadInterstitial()
-    }
-
-    private fun loadInterstitial() {
-        InterstitialAd.load(
-            this,
-            AdConfig.INTERSTITIAL_UNIT_ID,
-            AdRequest.Builder().build(),
-            object : InterstitialAdLoadCallback() {
-                override fun onAdLoaded(ad: InterstitialAd) {
-                    interstitialAd = ad
-                    ad.fullScreenContentCallback = object :
-                        com.google.android.gms.ads.FullScreenContentCallback() {
-                        override fun onAdDismissedFullScreenContent() {
-                            interstitialAd = null
-                            loadInterstitial()
-                        }
-
-                        override fun onAdFailedToShowFullScreenContent(
-                            error: com.google.android.gms.ads.AdError
-                        ) {
-                            interstitialAd = null
-                            loadInterstitial()
-                        }
-                    }
-                }
-
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    Log.e(TAG, "Interstitial failed: ${error.code} ${error.message}")
-                    interstitialAd = null
-                }
-            }
-        )
     }
 
     private fun shouldOpenExternally(url: String): Boolean {

@@ -914,8 +914,8 @@
 
     .msg-badge {
       position: absolute;
-      top: -5px;
-      right: -8px;
+      top: 2px;
+      right: -4px;
       background: var(--danger);
       color: white;
       border-radius: 50%;
@@ -1344,8 +1344,8 @@ body {
 /* ===== BADGE ===== */
 .msg-badge {
   position: absolute;
-  top: -4px;
-  right: -6px;
+  top: 2px;
+  right: -4px;
   background: var(--danger);
   color: white;
   border-radius: 50%;
@@ -1353,6 +1353,9 @@ body {
   font-size: 9px;
   font-weight: bold;
   border: 2px solid white;
+  min-width: 16px;
+  text-align: center;
+  line-height: 1.2;
 }
 .btn,
 .btn-wa,
@@ -1422,31 +1425,18 @@ body {
     return window.Capacitor?.isNativePlatform?.() === true;
   }
 
+  // Full-screen AdMob interstitials between tabs/pages are disabled.
+  // Only the native bottom banner remains.
   const ChrAds = {
     navCount: 0,
     lastTab: '',
-
-    notifyNativeTabSwitch() {
-      if (window.webkit?.messageHandlers?.chrAds) {
-        window.webkit.messageHandlers.chrAds.postMessage('tab');
-        return true;
-      }
-      if (window.Android?.showInterstitial) {
-        window.Android.showInterstitial();
-        return true;
-      }
-      return false;
-    },
-
+    notifyNativeTabSwitch() { return false; },
     onTabSwitch(role, tab) {
       const key = role + ':' + tab;
       if (key === this.lastTab) return;
       this.lastTab = key;
       this.navCount += 1;
-      if (this.navCount === 1) return;
-      this.notifyNativeTabSwitch();
     },
-
     reset() {
       this.navCount = 0;
       this.lastTab = '';

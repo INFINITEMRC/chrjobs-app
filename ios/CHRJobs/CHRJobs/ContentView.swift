@@ -6,9 +6,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            WebViewContainer(url: AdConfig.startURL) {
-                adManager.onPageFinished()
-            }
+            WebViewContainer(url: AdConfig.startURL)
 
             if let banner = adManager.bannerView {
                 VStack(spacing: 0) {
