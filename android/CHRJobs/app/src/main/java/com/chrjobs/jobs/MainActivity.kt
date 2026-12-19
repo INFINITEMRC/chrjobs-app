@@ -7,13 +7,18 @@ import android.os.Bundle
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.ViewGroup
+import android.app.Activity
+import android.provider.MediaStore
 import android.webkit.GeolocationPermissions
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -30,6 +35,29 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bannerContainer: FrameLayout
     private var bannerAd: AdView? = null
     private var bannerRetryCount = 0
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var cameraPhotoUri: Uri? = null
+
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val callback = filePathCallback ?: return@registerForActivityResult
+            filePathCallback = null
+            var uris: Array<Uri>? = null
+            if (result.resultCode == Activity.RESULT_OK) {
+                val data = result.data
+                val clip = data?.clipData
+                uris = when {
+                    clip != null && clip.itemCount > 0 ->
+                        Array(clip.itemCount) { clip.getItemAt(it).uri }
+                    data?.data != null -> arrayOf(data.data!!)
+                    cameraPhotoUri != null -> arrayOf(cameraPhotoUri!!)
+                    else -> null
+                }
+            }
+            cameraPhotoUri = null
+            // The WebView requires the callback to be invoked (null = cancelled) or later picks stop working.
+            callback.onReceiveValue(uris)
+        }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,6 +108,24 @@ class MainActivity : AppCompatActivity() {
                 callback: GeolocationPermissions.Callback
             ) {
                 callback.invoke(origin, true, false)
+            }
+
+            override fun onShowFileChooser(
+                view: WebView,
+                callback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams
+            ): Boolean {
+                filePathCallback?.onReceiveValue(null)
+                filePathCallback = callback
+                return try {
+                    fileChooserLauncher.launch(buildChooserIntent(params))
+                    true
+                } catch (e: Exception) {
+                    Log.e(TAG, "File chooser failed", e)
+                    filePathCallback = null
+                    callback.onReceiveValue(null)
+                    false
+                }
             }
         }
 
@@ -133,6 +179,46 @@ class MainActivity : AppCompatActivity() {
         bannerContainer.addView(adView)
         bannerAd = adView
         adView.loadAd(AdRequest.Builder().build())
+    }
+
+    private fun buildChooserIntent(params: WebChromeClient.FileChooserParams): Intent {
+        val accept = params.acceptTypes.filter { it.isNotBlank() }
+        val mime = accept.firstOrNull() ?: "*/*"
+        val galleryIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = mime
+            if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+        }
+
+        val extras = mutableListOf<Intent>()
+        if (mime.startsWith("image/") || mime == "*/*") {
+            createCameraIntent()?.let { extras.add(it) }
+        }
+
+        return Intent.createChooser(galleryIntent, null).apply {
+            if (extras.isNotEmpty()) {
+                putExtra(Intent.EXTRA_INITIAL_INTENTS, extras.toTypedArray())
+            }
+        }
+    }
+
+    private fun createCameraIntent(): Intent? {
+        return try {
+            val dir = java.io.File(cacheDir, "camera").apply { mkdirs() }
+            val photo = java.io.File.createTempFile("photo_", ".jpg", dir)
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", photo)
+            cameraPhotoUri = uri
+            Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Camera intent failed", e)
+            cameraPhotoUri = null
+            null
+        }
     }
 
     private fun shouldOpenExternally(url: String): Boolean {

@@ -19,6 +19,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -3217,24 +3218,41 @@ async function updateLoc() {
     }
   }
 }
-async function uploadImageToCloudinary(file) {
-  if (!file) return '';
-
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('upload_preset', 'dkuazeebu');
-
-  const res = await fetch('https://api.cloudinary.com/v1_1/dkuazeebu/image/upload', {
-    method: 'POST',
-    body: formData
+function compressImageFile(file, maxSize = 800, quality = 0.82) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', quality);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
   });
+}
 
-  if (!res.ok) {
+async function uploadProfilePhoto(file, uid) {
+  if (!file || !uid) return '';
+
+  const blob = await compressImageFile(file);
+  const contentType = blob.type && blob.type.startsWith('image/') ? blob.type : 'image/jpeg';
+  const ref = firebase.storage().ref(`profile_photos/${uid}/${Date.now()}.jpg`);
+
+  try {
+    await ref.put(blob, { contentType, cacheControl: 'public,max-age=31536000' });
+    return await ref.getDownloadURL();
+  } catch (err) {
+    console.error('Photo upload failed', err);
     throw new Error('فشل رفع الصورة');
   }
-
-  const data = await res.json();
-  return data.secure_url || '';
 }
  
  const cityNames = cityNamesBuilt;
@@ -4048,15 +4066,19 @@ async function initAuthPersistence() {
       const photoFile = document.getElementById('regPhoto')?.files?.[0] || null;
       let photoUrl = '';
 
-      if (photoFile) {
-        photoUrl = await uploadImageToCloudinary(photoFile);
-      }
-
       if (!useEmailLogin && !normalizedPhone) {
         return showToast(t('invalidPhone'));
       }
 
       const res = await auth.createUserWithEmailAndPassword(email, pass);
+
+      if (photoFile) {
+        try {
+          photoUrl = await uploadProfilePhoto(photoFile, res.user.uid);
+        } catch (photoErr) {
+          showToast(photoErr.message);
+        }
+      }
 
       const defaults = countryDefaults[country] || countryDefaults.MA;
       const data = {
@@ -4977,7 +4999,7 @@ document.getElementById('editModal').style.display = 'flex';
     let photoUrl = currentUser.photoUrl || '';
 
     if (photoFile) {
-      photoUrl = await uploadImageToCloudinary(photoFile);
+      photoUrl = await uploadProfilePhoto(photoFile, currentUser.uid || auth.currentUser?.uid);
     }
 
     const data = {
