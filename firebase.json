@@ -14,7 +14,9 @@
       ".android-sdk/**",
       ".github/**",
       "**/*.md",
-      "codemagic.yaml"
+      "codemagic.yaml",
+      "playstore-screenshots/**",
+      "scripts/**"
     ],
     "rewrites": [
       {
@@ -23,6 +25,33 @@
       }
     ],
     "headers": [
+      {
+        "source": "**/*.@(png|jpg|jpeg|gif|svg|ico|webp|woff|woff2)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=2592000"
+          }
+        ]
+      },
+      {
+        "source": "/countries-data.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=604800"
+          }
+        ]
+      },
+      {
+        "source": "/@(sw.js|service-worker.js)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
       {
         "source": "/",
         "headers": [

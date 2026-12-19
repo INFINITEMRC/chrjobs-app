@@ -1,10 +1,19 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head> 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
   <meta charset="UTF-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com">
+  <link rel="dns-prefetch" href="https://firestore.googleapis.com">
+  <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com">
+  <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js">
+  <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js">
+  <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js">
+  <link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js">
+  <link rel="preload" as="script" href="countries-data.js?v=20261209f">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>CHR Jobs Pro - Maroc</title>
 
@@ -16,15 +25,16 @@
   <meta name="apple-mobile-web-app-title" content="CHR Jobs" />
   <meta name="format-detection" content="telephone=no" />
 
-  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
-
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
-  <script src="countries-data.js?v=20261209f"></script>
+  <script>
+    // Non-Arabic users: keep the Arabic default markup hidden until applyLanguage runs
+    try {
+      var savedLang = localStorage.getItem('chr_lang');
+      if (savedLang && savedLang !== 'ar') document.documentElement.classList.add('i18n-pending');
+    } catch (_) {}
+    setTimeout(function () { document.documentElement.classList.remove('i18n-pending'); }, 8000);
+  </script>
+  <style>.i18n-pending body { visibility: hidden; }</style>
 
   <style>
     .fade-up {
@@ -1879,6 +1889,11 @@ body {
     </div>
   </div>
 
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+  <script src="countries-data.js?v=20261209f"></script>
   <script>
     function getWorkerFromUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -1928,7 +1943,7 @@ async function showWorkerProfile(uid) {
           <div style="margin-bottom:18px;">
             ${
               u.photoUrl
-                ? `<img src="${escapeHtml(u.photoUrl)}" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.12);" />`
+                ? `<img src="${escapeHtml(u.photoUrl)}" width="110" height="110" decoding="async" style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.12);" />`
                 : `<div style="font-size:70px;">${jobs[u.profession] || '👤'}</div>`
             }
           </div>
@@ -3312,15 +3327,27 @@ async function uploadProfilePhoto(file, uid) {
   return entry[lang] || entry.ar || code;
  }
 
+ const collatorCache = {};
+ function getCollator(locale) {
+  return collatorCache[locale] || (collatorCache[locale] = new Intl.Collator(locale));
+ }
+ const countryOptionsCache = {};
+ const cityOptionsCache = {};
+
  function getCountryOptions(lang = getLang(), includePlaceholder = false) {
-  const codes = Object.keys(countryNames);
-  const preferred = preferredCountryOrder.filter((code) => countryNames[code]);
-  const rest = codes
-    .filter((code) => !preferred.includes(code))
-    .sort((a, b) => getCountryLabel(a, lang).localeCompare(getCountryLabel(b, lang), lang === 'ar' ? 'ar' : (lang === 'fr' ? 'fr' : 'en')));
-  const options = preferred.concat(rest).map((code) => {
-    return `<option value="${code}">${getCountryLabel(code, lang)}</option>`;
-  }).join('');
+  let options = countryOptionsCache[lang];
+  if (options === undefined) {
+    const codes = Object.keys(countryNames);
+    const preferred = preferredCountryOrder.filter((code) => countryNames[code]);
+    const collator = getCollator(lang === 'ar' ? 'ar' : (lang === 'fr' ? 'fr' : 'en'));
+    const rest = codes
+      .filter((code) => !preferred.includes(code))
+      .sort((a, b) => collator.compare(getCountryLabel(a, lang), getCountryLabel(b, lang)));
+    options = preferred.concat(rest).map((code) => {
+      return `<option value="${code}">${getCountryLabel(code, lang)}</option>`;
+    }).join('');
+    countryOptionsCache[lang] = options;
+  }
   if (!includePlaceholder) return options;
   const label = (typeof i18n !== 'undefined' && i18n[lang] && i18n[lang].selectCountry) || 'Select country';
   return `<option value="">${label}</option>` + options;
@@ -3362,15 +3389,19 @@ async function uploadProfilePhoto(file, uid) {
  function getCurrentCityOptions(lang, countryCode, includeOther = true) {
   const labels = cityNames[lang] || cityNames.ar;
   const d = (typeof i18n !== 'undefined' && i18n[lang]) || {};
-  const list = (countryCode && citiesByCountry[countryCode])
-    ? citiesByCountry[countryCode].slice()
-    : allCityKeys.slice();
-  const locale = lang === 'ar' ? 'ar' : (lang === 'en' ? 'en' : 'fr');
-  list.sort((a, b) => String(labels[a] || a).localeCompare(String(labels[b] || b), locale));
-  const options = list.map((c) => {
-    const translated = labels[c] || c;
-    return `<option value="${c}">${translated}</option>`;
-  }).join('');
+  const useCountry = !!(countryCode && citiesByCountry[countryCode]);
+  const cacheKey = lang + '|' + (useCountry ? countryCode : '*');
+  let options = cityOptionsCache[cacheKey];
+  if (options === undefined) {
+    const list = useCountry ? citiesByCountry[countryCode].slice() : allCityKeys.slice();
+    const collator = getCollator(lang === 'ar' ? 'ar' : (lang === 'en' ? 'en' : 'fr'));
+    list.sort((a, b) => collator.compare(String(labels[a] || a), String(labels[b] || b)));
+    options = list.map((c) => {
+      const translated = labels[c] || c;
+      return `<option value="${c}">${translated}</option>`;
+    }).join('');
+    cityOptionsCache[cacheKey] = options;
+  }
   if (!includeOther) return options;
   return options + `<option value="other">${d.otherCity || d.other || 'Other city'}</option>`;
 }
@@ -3508,6 +3539,7 @@ async function uploadProfilePhoto(file, uid) {
  }
  window.onFilterCitySelect = onFilterCitySelect;
 
+ const filterCityTypedTimers = {};
  function onFilterCityTyped(target) {
   const cityEl = document.getElementById(`${target}CityFilter`);
   const customEl = document.getElementById(`${target}CityFilterCustom`);
@@ -3521,8 +3553,11 @@ async function uploadProfilePhoto(file, uid) {
     }
   }
   workersPage[target] = 1;
-  loadWorkers(target);
-  saveFiltersToStorage(target);
+  clearTimeout(filterCityTypedTimers[target]);
+  filterCityTypedTimers[target] = setTimeout(() => {
+    loadWorkers(target);
+    saveFiltersToStorage(target);
+  }, 300);
  }
  window.onFilterCityTyped = onFilterCityTyped;
 
@@ -4175,6 +4210,7 @@ auth.onAuthStateChanged(async user => {
   }
 
   if (user) {
+    ensureLeaflet().catch(() => {});
     await db.collection('users').doc(user.uid).set({
       online: true,
       lastSeen: firebase.firestore.FieldValue.serverTimestamp()
@@ -4215,6 +4251,7 @@ watchCurrentUserProfile();
     loadInbox();
   } else {
     currentUser = null;
+    invalidateWorkersCache();
     resetAppMaps();
     ChrAds.reset();
     document.getElementById('ownerView').style.display = 'none';
@@ -4326,9 +4363,37 @@ function switchOwnerTab(tab) {
     workerPos = null;
   }
 
+  let leafletPromise = null;
+  function ensureLeaflet() {
+    if (window.L && window.L.map) return Promise.resolve(window.L);
+    if (leafletPromise) return leafletPromise;
+    leafletPromise = new Promise((resolve, reject) => {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(css);
+      const s = document.createElement('script');
+      s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      s.async = true;
+      s.onload = () => resolve(window.L);
+      s.onerror = (e) => { leafletPromise = null; s.remove(); reject(e); };
+      document.head.appendChild(s);
+    });
+    return leafletPromise;
+  }
+
   async function initOwnerMap() {
   const country = getUserCountryCode();
   const view = getCountryMapView(country);
+
+  try {
+    await ensureLeaflet();
+  } catch (err) {
+    console.error('Leaflet load failed:', err);
+    loadWorkers('owner');
+    return;
+  }
+  if (!currentUser || !document.getElementById('mapOwner')) return;
 
   if (!ownerMap) {
     ownerMap = L.map('mapOwner').setView([view.lat, view.lng], view.zoom || 6);
@@ -4364,9 +4429,18 @@ function switchOwnerTab(tab) {
   }
 }
 
-  function initWorkerMap() {
+  async function initWorkerMap() {
     const country = getUserCountryCode();
     const view = getCountryMapView(country);
+
+    try {
+      await ensureLeaflet();
+    } catch (err) {
+      console.error('Leaflet load failed:', err);
+      loadWorkers('worker');
+      return;
+    }
+    if (!currentUser || !document.getElementById('mapWorker')) return;
 
     if (!workerMap) {
       workerMap = L.map('mapWorker').setView([view.lat, view.lng], view.zoom || 6);
@@ -4475,6 +4549,38 @@ function renderWorkersPagination(target, totalPages) {
 
   list.parentNode.appendChild(box);
 }
+// Page/filter changes reuse one recent fetch instead of re-reading every worker document.
+const WORKERS_CACHE_MS = 30000;
+let workersSnapCache = null;
+let workersSnapCacheAt = 0;
+let workersSnapInflight = null;
+function invalidateWorkersCache() {
+  workersSnapCache = null;
+  workersSnapCacheAt = 0;
+  workersSnapInflight = null;
+}
+function fetchWorkersSnapshot() {
+  if (workersSnapCache && Date.now() - workersSnapCacheAt < WORKERS_CACHE_MS) {
+    return Promise.resolve(workersSnapCache);
+  }
+  if (workersSnapInflight) return workersSnapInflight;
+  const p = db.collection('users')
+    .where('role', '==', 'worker')
+    .get()
+    .then((snap) => {
+      if (workersSnapInflight === p) {
+        workersSnapCache = snap;
+        workersSnapCacheAt = Date.now();
+      }
+      return snap;
+    })
+    .finally(() => {
+      if (workersSnapInflight === p) workersSnapInflight = null;
+    });
+  workersSnapInflight = p;
+  return p;
+}
+
 async function loadWorkers(target) {
   try {
     const lang = getLang();
@@ -4495,9 +4601,7 @@ async function loadWorkers(target) {
 
     const filters = readFilters(target);
 
-    const snap = await db.collection('users')
-      .where('role', '==', 'worker')
-      .get();
+    const snap = await fetchWorkersSnapshot();
 
     const allWorkers = [];
     let totalRating = 0;
@@ -4607,6 +4711,7 @@ allWorkers.forEach(w => {
             ? `<img src="${escapeHtml(w.photoUrl)}"
                     alt="${escapeHtml(w.name || 'worker')}"
                     loading="lazy"
+                    decoding="async"
                     onerror="this.outerHTML='&lt;span&gt;${fallbackEmoji}&lt;/span&gt;'" />`
             : `<span>${fallbackEmoji}</span>`
         }
@@ -4674,7 +4779,7 @@ allWorkers.forEach(w => {
               <div class="worker-avatar">
                 ${
                   w.photoUrl
-                    ? `<img src="${escapeHtml(w.photoUrl)}" alt="photo" loading="lazy" />`
+                    ? `<img src="${escapeHtml(w.photoUrl)}" alt="photo" loading="lazy" decoding="async" />`
                     : (jobs[w.profession] || '👤')
                 }
               </div>
@@ -4905,6 +5010,7 @@ function openWhatsApp(phone) {
     showToast(t('ratingSuccess'), 2200, 'success');
 
     // 🔄 إعادة تحميل مباشرة باش يبان التغيير
+    invalidateWorkersCache();
     if (currentUser?.role === 'owner') {
       await loadWorkers('owner');
     } else {
@@ -4930,6 +5036,7 @@ function openWhatsApp(phone) {
       <img
         src="${escapeHtml(currentUser.photoUrl)}"
         alt="photo"
+        width="80" height="80" decoding="async"
         style="width:80px;height:80px;object-fit:cover;border-radius:50%;"
       />
     `;
@@ -5028,6 +5135,7 @@ document.getElementById('editModal').style.display = 'flex';
     closeModal('editModal');
     showToast(t('profileSaved'));
 
+    invalidateWorkersCache();
     if (currentUser.role === 'owner') loadWorkers('owner');
     else loadWorkers('worker');
   } catch (err) {
@@ -5431,7 +5539,7 @@ function loadInbox() {
               <div style="width:52px; height:52px; border-radius:16px; background:#f0f0f0; display:flex; align-items:center; justify-content:center; font-size:24px; overflow:hidden; flex:0 0 52px;">
                 ${
                   item.otherPhotoUrl
-                    ? `<img src="${escapeHtml(item.otherPhotoUrl)}" alt="photo" style="width:100%;height:100%;object-fit:cover;" />`
+                    ? `<img src="${escapeHtml(item.otherPhotoUrl)}" alt="photo" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;" />`
                     : `${jobs[item.otherProfession] || '👤'}`
                 }
               </div>
@@ -5592,7 +5700,11 @@ if (workerIdFromUrl) {
   (function initLanguage() {
     let saved = 'ar';
     try { saved = localStorage.getItem('chr_lang') || 'ar'; } catch (_) {}
-    window.applyLanguage(saved);
+    try {
+      window.applyLanguage(saved);
+    } finally {
+      document.documentElement.classList.remove('i18n-pending');
+    }
 
     const langAuth = document.getElementById('langAuth');
     const langDash = document.getElementById('langDash');
