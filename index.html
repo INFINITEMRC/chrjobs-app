@@ -3030,24 +3030,35 @@ function showToast(message, duration = 3000, type = 'default') {
   const normalized = normalizePhoneForCountry(p, country);
   return normalized || p;
 }
-function getCurrentPositionAsync(options = {}) {
+function requestPositionOnce(opts) {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error('GPS_NOT_SUPPORTED'));
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      pos => resolve(pos),
-      err => reject(err),
-      {
-        enableHighAccuracy: true,
-        timeout: 20000,
-        maximumAge: 0,
-        ...options
-      }
-    );
+    navigator.geolocation.getCurrentPosition(resolve, reject, opts);
   });
+}
+
+async function getCurrentPositionAsync(options = {}) {
+  if (!navigator.geolocation) {
+    throw new Error('GPS_NOT_SUPPORTED');
+  }
+
+  try {
+    return await requestPositionOnce({
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 60000,
+      ...options
+    });
+  } catch (err) {
+    // Precise GPS often fails indoors or when GPS is off; network location still works.
+    if (err && (err.code === 2 || err.code === 3)) {
+      return await requestPositionOnce({
+        enableHighAccuracy: false,
+        timeout: 20000,
+        maximumAge: 10 * 60 * 1000
+      });
+    }
+    throw err;
+  }
 }
 async function cleanupDuplicateChats() {
   const snap = await db.collection('chats').get();
@@ -4450,7 +4461,7 @@ function switchOwnerTab(tab) {
     focusMapOnUserCountry(workerMap);
     workerPos = { lat: view.lat, lng: view.lng };
 
-    navigator.geolocation.getCurrentPosition(pos => {
+    getCurrentPositionAsync().then(pos => {
       const lat = pos.coords.latitude;
       const lng = pos.coords.longitude;
 
@@ -5454,7 +5465,7 @@ function notifyInApp(title, body, type = 'info') {
 }
 
   function shareLocation() {
-    navigator.geolocation.getCurrentPosition(pos => {
+    getCurrentPositionAsync().then(pos => {
       openMapsChooser(pos.coords.latitude, pos.coords.longitude, 'share');
     }, () => showToast(t('gpsError')));
   }

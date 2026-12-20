@@ -41,7 +41,7 @@ struct WebViewContainer: UIViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, CLLocationManagerDelegate {
         var onPageFinished: (() -> Void)?
         private let locationManager = CLLocationManager()
-        private var geolocationCompletion: ((CLLocationCoordinate2D?) -> Void)?
+        private var pendingGeoDecisions: [(WKPermissionDecision) -> Void] = []
 
         init(onPageFinished: (() -> Void)?) {
             self.onPageFinished = onPageFinished
@@ -127,11 +127,21 @@ struct WebViewContainer: UIViewRepresentable {
             case .authorizedWhenInUse, .authorizedAlways:
                 decisionHandler(.grant)
             case .notDetermined:
-                geolocationCompletion = { _ in }
+                pendingGeoDecisions.append(decisionHandler)
                 locationManager.requestWhenInUseAuthorization()
-                decisionHandler(.grant)
             default:
                 decisionHandler(.deny)
+            }
+        }
+
+        func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+            let status = manager.authorizationStatus
+            guard status != .notDetermined, !pendingGeoDecisions.isEmpty else { return }
+            let granted = status == .authorizedWhenInUse || status == .authorizedAlways
+            let handlers = pendingGeoDecisions
+            pendingGeoDecisions.removeAll()
+            for handler in handlers {
+                handler(granted ? .grant : .deny)
             }
         }
 
