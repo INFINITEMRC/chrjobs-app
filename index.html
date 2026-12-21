@@ -2467,6 +2467,7 @@ loginRequired: 'يجب تسجيل الدخول',
 locPermission: 'يرجى السماح بالوصول إلى الموقع',
 locUnavailable: 'الموقع غير متوفر حالياً',
 locTurnOn: 'يرجى تفعيل الموقع (GPS) في الهاتف',
+locOpenSettings: 'فتحنا لك إعدادات التطبيق: الأذونات ← الموقع ← السماح أثناء استخدام التطبيق',
 locTimeout: 'انتهى وقت تحديد الموقع',
 locGpsSlow: 'تحديد الموقع بطيء، حاول مرة أخرى',
 locUnsupported: 'هذا الجهاز لا يدعم GPS',
@@ -2660,6 +2661,7 @@ loginRequired: 'Vous devez vous connecter',
 locPermission: 'Veuillez autoriser la localisation',
 locUnavailable: 'Localisation indisponible',
 locTurnOn: 'Veuillez activer la localisation (GPS) du téléphone',
+locOpenSettings: "Paramètres ouverts : Autorisations → Position → Autoriser pendant l'utilisation",
 locTimeout: 'Délai de localisation dépassé',
 locGpsSlow: 'GPS lent, réessayez',
 locUnsupported: 'Cet appareil ne prend pas en charge le GPS',
@@ -2852,6 +2854,7 @@ loginRequired: 'Please sign in first',
 locPermission: 'Please allow location access',
 locUnavailable: 'Location unavailable',
 locTurnOn: 'Please turn on your phone location (GPS)',
+locOpenSettings: 'App settings opened: Permissions → Location → Allow while using the app',
 locTimeout: 'Location request timed out',
 locGpsSlow: 'GPS is slow, try again',
 locUnsupported: 'This device does not support GPS',
@@ -3048,8 +3051,9 @@ window.__chrNativeLocation = function (id, lat, lng, accuracy, error) {
   clearTimeout(pending.timer);
   if (error) {
     const err = new Error(error);
-    err.code = error === 'permission' ? 1 : 2;
+    err.code = error.startsWith('permission') ? 1 : 2;
     err.disabled = error === 'disabled';
+    err.settings = error === 'permission_settings';
     pending.reject(err);
   } else {
     pending.resolve({ coords: { latitude: lat, longitude: lng, accuracy } });
@@ -3279,6 +3283,8 @@ async function updateLoc() {
 
     if (err.disabled) {
       showToast(t('locTurnOn'));
+    } else if (err.settings) {
+      showToast(t('locOpenSettings'), 5000);
     } else if (err.code === 1) {
       showToast(t('locPermission'));
     } else if (err.code === 2) {
@@ -4480,6 +4486,7 @@ function switchOwnerTab(tab) {
     console.error('Geolocation error:', err);
 
     if (err.disabled) showToast(t('locTurnOn'));
+    else if (err.settings) showToast(t('locOpenSettings'), 5000);
     else if (err.code === 1) showToast(t('locPermission'));
     else if (err.code === 2) showToast(t('locUnavailable'));
     else if (err.code === 3) showToast(t('locTimeout'));

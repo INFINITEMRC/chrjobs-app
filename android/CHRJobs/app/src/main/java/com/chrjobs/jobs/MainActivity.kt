@@ -58,6 +58,8 @@ class MainActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
             locationPermissionInFlight = false
             val granted = grants.values.any { it }
+            getSharedPreferences("chr_prefs", MODE_PRIVATE).edit().putBoolean("loc_asked", true).apply()
+            val blocked = !granted && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)
             val origin = pendingGeoOrigin
             val callback = pendingGeoCallback
             pendingGeoOrigin = null
@@ -68,7 +70,14 @@ class MainActivity : AppCompatActivity() {
             val ids = pendingNativeLocationIds.toList()
             pendingNativeLocationIds.clear()
             ids.forEach { id ->
-                if (granted) fetchNativeLocation(id) else deliverNativeLocation(id, null, "permission")
+                when {
+                    granted -> fetchNativeLocation(id)
+                    blocked -> {
+                        openAppSettings()
+                        deliverNativeLocation(id, null, "permission_settings")
+                    }
+                    else -> deliverNativeLocation(id, null, "permission")
+                }
             }
         }
 
@@ -233,9 +242,24 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun openAppSettings() {
+        try {
+            startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Cannot open app settings", e)
+        }
+    }
+
     fun requestNativeLocation(requestId: String) {
+        val asked = getSharedPreferences("chr_prefs", MODE_PRIVATE).getBoolean("loc_asked", false)
         if (hasLocationPermission()) {
             fetchNativeLocation(requestId)
+        } else if (asked && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            // Permission was denied permanently: Android will not show the dialog again.
+            openAppSettings()
+            deliverNativeLocation(requestId, null, "permission_settings")
         } else {
             pendingNativeLocationIds.add(requestId)
             launchLocationPermission()
