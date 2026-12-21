@@ -4,6 +4,9 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
+import android.provider.Settings
 import android.net.Uri
 import android.os.Bundle
 import android.util.DisplayMetrics
@@ -22,6 +25,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.location.LocationManagerCompat
+import com.google.android.gms.location.CurrentLocationRequest
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import org.json.JSONObject
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -43,8 +51,12 @@ class MainActivity : AppCompatActivity() {
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
 
+    private val pendingNativeLocationIds = mutableListOf<String>()
+    private var locationPermissionInFlight = false
+
     private val locationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+            locationPermissionInFlight = false
             val granted = grants.values.any { it }
             val origin = pendingGeoOrigin
             val callback = pendingGeoCallback
@@ -52,6 +64,11 @@ class MainActivity : AppCompatActivity() {
             pendingGeoCallback = null
             if (origin != null && callback != null) {
                 callback.invoke(origin, granted, false)
+            }
+            val ids = pendingNativeLocationIds.toList()
+            pendingNativeLocationIds.clear()
+            ids.forEach { id ->
+                if (granted) fetchNativeLocation(id) else deliverNativeLocation(id, null, "permission")
             }
         }
 
@@ -131,12 +148,7 @@ class MainActivity : AppCompatActivity() {
                 pendingGeoCallback?.invoke(pendingGeoOrigin ?: origin, false, false)
                 pendingGeoOrigin = origin
                 pendingGeoCallback = callback
-                locationPermissionLauncher.launch(
-                    arrayOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION
-                    )
-                )
+                launchLocationPermission()
             }
 
             override fun onShowFileChooser(
@@ -208,6 +220,74 @@ class MainActivity : AppCompatActivity() {
         bannerContainer.addView(adView)
         bannerAd = adView
         adView.loadAd(AdRequest.Builder().build())
+    }
+
+    private fun launchLocationPermission() {
+        if (locationPermissionInFlight) return
+        locationPermissionInFlight = true
+        locationPermissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            )
+        )
+    }
+
+    fun requestNativeLocation(requestId: String) {
+        if (hasLocationPermission()) {
+            fetchNativeLocation(requestId)
+        } else {
+            pendingNativeLocationIds.add(requestId)
+            launchLocationPermission()
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun fetchNativeLocation(requestId: String) {
+        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+        if (!LocationManagerCompat.isLocationEnabled(manager)) {
+            deliverNativeLocation(requestId, null, "disabled")
+            try {
+                startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            } catch (e: Exception) {
+                Log.e(TAG, "Cannot open location settings", e)
+            }
+            return
+        }
+
+        val client = LocationServices.getFusedLocationProviderClient(this)
+        val request = CurrentLocationRequest.Builder()
+            .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+            .setMaxUpdateAgeMillis(2 * 60 * 1000L)
+            .setDurationMillis(20_000L)
+            .build()
+
+        val fallbackToLast = {
+            client.lastLocation
+                .addOnSuccessListener { last ->
+                    deliverNativeLocation(requestId, last, if (last == null) "unavailable" else null)
+                }
+                .addOnFailureListener { deliverNativeLocation(requestId, null, "unavailable") }
+        }
+
+        client.getCurrentLocation(request, null)
+            .addOnSuccessListener { location ->
+                if (location != null) deliverNativeLocation(requestId, location, null) else fallbackToLast()
+            }
+            .addOnFailureListener { e ->
+                Log.e(TAG, "Fused location failed", e)
+                fallbackToLast()
+            }
+    }
+
+    private fun deliverNativeLocation(requestId: String, location: Location?, error: String?) {
+        val id = JSONObject.quote(requestId)
+        val js = if (location != null) {
+            "window.__chrNativeLocation && window.__chrNativeLocation($id, ${location.latitude}, ${location.longitude}, ${location.accuracy}, null)"
+        } else {
+            "window.__chrNativeLocation && window.__chrNativeLocation($id, null, null, null, ${JSONObject.quote(error ?: "unavailable")})"
+        }
+        webView.evaluateJavascript(js, null)
     }
 
     private fun hasLocationPermission(): Boolean {

@@ -8,4 +8,9 @@ class AdBridge(private val activity: MainActivity) {
     fun showInterstitial() {
         // No-op: only bottom banner ads are shown.
     }
+
+    @JavascriptInterface
+    fun requestLocation(requestId: String) {
+        activity.runOnUiThread { activity.requestNativeLocation(requestId) }
+    }
 }

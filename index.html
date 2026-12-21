@@ -2466,6 +2466,7 @@ profileNotFound: 'الملف غير موجود',
 loginRequired: 'يجب تسجيل الدخول',
 locPermission: 'يرجى السماح بالوصول إلى الموقع',
 locUnavailable: 'الموقع غير متوفر حالياً',
+locTurnOn: 'يرجى تفعيل الموقع (GPS) في الهاتف',
 locTimeout: 'انتهى وقت تحديد الموقع',
 locGpsSlow: 'تحديد الموقع بطيء، حاول مرة أخرى',
 locUnsupported: 'هذا الجهاز لا يدعم GPS',
@@ -2658,6 +2659,7 @@ profileNotFound: 'Profil introuvable',
 loginRequired: 'Vous devez vous connecter',
 locPermission: 'Veuillez autoriser la localisation',
 locUnavailable: 'Localisation indisponible',
+locTurnOn: 'Veuillez activer la localisation (GPS) du téléphone',
 locTimeout: 'Délai de localisation dépassé',
 locGpsSlow: 'GPS lent, réessayez',
 locUnsupported: 'Cet appareil ne prend pas en charge le GPS',
@@ -2849,6 +2851,7 @@ profileNotFound: 'Profile not found',
 loginRequired: 'Please sign in first',
 locPermission: 'Please allow location access',
 locUnavailable: 'Location unavailable',
+locTurnOn: 'Please turn on your phone location (GPS)',
 locTimeout: 'Location request timed out',
 locGpsSlow: 'GPS is slow, try again',
 locUnsupported: 'This device does not support GPS',
@@ -3036,7 +3039,50 @@ function requestPositionOnce(opts) {
   });
 }
 
+const nativeLocationRequests = new Map();
+
+window.__chrNativeLocation = function (id, lat, lng, accuracy, error) {
+  const pending = nativeLocationRequests.get(id);
+  if (!pending) return;
+  nativeLocationRequests.delete(id);
+  clearTimeout(pending.timer);
+  if (error) {
+    const err = new Error(error);
+    err.code = error === 'permission' ? 1 : 2;
+    err.disabled = error === 'disabled';
+    pending.reject(err);
+  } else {
+    pending.resolve({ coords: { latitude: lat, longitude: lng, accuracy } });
+  }
+};
+
+function hasNativeLocation() {
+  return !!(window.Android && typeof window.Android.requestLocation === 'function');
+}
+
+function requestNativeLocation() {
+  return new Promise((resolve, reject) => {
+    const id = 'loc_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+    const timer = setTimeout(() => {
+      nativeLocationRequests.delete(id);
+      const err = new Error('timeout');
+      err.code = 3;
+      reject(err);
+    }, 30000);
+    nativeLocationRequests.set(id, { resolve, reject, timer });
+    window.Android.requestLocation(id);
+  });
+}
+
 async function getCurrentPositionAsync(options = {}) {
+  if (hasNativeLocation()) {
+    try {
+      return await requestNativeLocation();
+    } catch (err) {
+      if (err.code === 1 || err.disabled || !navigator.geolocation) throw err;
+    }
+  }
+
   if (!navigator.geolocation) {
     throw new Error('GPS_NOT_SUPPORTED');
   }
@@ -3231,7 +3277,9 @@ async function updateLoc() {
     hideLoader();
     console.error('updateLoc error:', err);
 
-    if (err.code === 1) {
+    if (err.disabled) {
+      showToast(t('locTurnOn'));
+    } else if (err.code === 1) {
       showToast(t('locPermission'));
     } else if (err.code === 2) {
       showToast(t('locUnavailable'));
@@ -4431,7 +4479,8 @@ function switchOwnerTab(tab) {
   } catch (err) {
     console.error('Geolocation error:', err);
 
-    if (err.code === 1) showToast(t('locPermission'));
+    if (err.disabled) showToast(t('locTurnOn'));
+    else if (err.code === 1) showToast(t('locPermission'));
     else if (err.code === 2) showToast(t('locUnavailable'));
     else if (err.code === 3) showToast(t('locTimeout'));
     else showToast(t('locError'));
