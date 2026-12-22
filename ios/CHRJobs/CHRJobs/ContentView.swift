@@ -22,7 +22,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity)
                 .background(Color(.systemBackground))
                 // Keep full banner above home indicator (not clipped)
-                .padding(.bottom, 28)
+                .padding(.bottom, 16)
                 .background(Color(.systemBackground))
             }
         }
