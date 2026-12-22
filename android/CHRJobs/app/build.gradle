@@ -11,8 +11,8 @@ android {
         applicationId "com.chrjobs.jobs"
         minSdk 24
         targetSdk 36
-        versionCode 146
-        versionName "1.4.2"
+        versionCode 147
+        versionName "1.4.3"
     }
 
     buildTypes {
