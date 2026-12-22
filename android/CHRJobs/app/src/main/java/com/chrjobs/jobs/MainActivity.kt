@@ -117,8 +117,8 @@ class MainActivity : AppCompatActivity() {
                 WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout()
             ).bottom
             val density = resources.displayMetrics.density
-            val minExtra = (72 * density).toInt()
-            val extraPad = (20 * density).toInt()
+            val minExtra = (40 * density).toInt()
+            val extraPad = (12 * density).toInt()
             view.layoutParams = view.layoutParams.apply {
                 height = maxOf(minExtra, navBottom + extraPad)
             }
