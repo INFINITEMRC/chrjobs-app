@@ -14,6 +14,7 @@
         android:layout_weight="1" />
 
     <View
+        android:id="@+id/bannerDivider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="#14000000" />

@@ -127,6 +127,22 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(spacer)
 
+        // Hide the banner while the keyboard is open so it doesn't sit on top of the form.
+        val rootView = window.decorView
+        val divider = findViewById<android.view.View>(R.id.bannerDivider)
+        var keyboardShown = false
+        rootView.viewTreeObserver.addOnGlobalLayoutListener {
+            val imeVisible = ViewCompat.getRootWindowInsets(rootView)
+                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            if (imeVisible != keyboardShown) {
+                keyboardShown = imeVisible
+                val vis = if (imeVisible) android.view.View.GONE else android.view.View.VISIBLE
+                bannerContainer.visibility = vis
+                divider.visibility = vis
+                spacer.visibility = vis
+            }
+        }
+
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.settings.mediaPlaybackRequiresUserGesture = false
