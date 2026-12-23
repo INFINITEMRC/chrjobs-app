@@ -113,15 +113,10 @@ class MainActivity : AppCompatActivity() {
 
         val spacer = findViewById<android.view.View>(R.id.bannerBottomSpacer)
         ViewCompat.setOnApplyWindowInsetsListener(spacer) { view, insets ->
-            val navBottom = insets.getInsets(
-                WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout()
-            ).bottom
-            val density = resources.displayMetrics.density
-            // Banner sits right above the system navigation bar, never under it.
-            val extraPad = (2 * density).toInt()
-            view.layoutParams = view.layoutParams.apply {
-                height = navBottom + extraPad
-            }
+            // rootLayout already has fitsSystemWindows=true, so the system nav bar is
+            // padded by the root itself. Adding navBottom here double-counted it on
+            // phones with 3-button navigation and pushed the banner too high.
+            view.layoutParams = view.layoutParams.apply { height = 0 }
             view.requestLayout()
             insets
         }
